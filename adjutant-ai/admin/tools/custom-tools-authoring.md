@@ -1,10 +1,10 @@
 ---
-sidebar_position: 11
+sidebar_position: 12
 ---
 
 # Custom HTTP tools — authoring guide
 
-**App version:** 2.7.5 · **Last updated:** 2026-09-16 · **Audience:** Splunk admins
+**App version:** 2.7.6 · **Last updated:** 2026-09-16 · **Audience:** Splunk admins
 (`admin` / `sc_admin`) who will author custom tools on the search head where Adjutant AI
 is installed.
 
@@ -661,6 +661,10 @@ the tool through.
 
 A custom tool's own `scope.sharing` + `Owner Org` / `Owner BU` decide which Orgs and BUs can
 see and invoke it at all (§3). That is the mechanism to use.
+
+The Observability pack's one write tool, `o11y_dimension_set`, ships `private` with no owner Org
+or BU, so only admins can list or invoke it; changing its sharing to `app` without an owner Org
+makes this write tool visible to the users of every Org.
 
 The per-Org/BU **Manage** button described in [the tool catalogue](./tool-catalogue.md) lives on the **Built-in tools**
 tab only, and that table is built from `TOOL_DEFINITIONS` — the hard-coded built-in

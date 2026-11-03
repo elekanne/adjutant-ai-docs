@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Installation guide — Adjutant AI
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-09-22
 
 This guide walks a Splunk administrator through deploying **Adjutant
@@ -65,7 +65,7 @@ app to a working, licensed, multi-Org state.
 ### Artefact and access
 
 - The downloaded `.spl` (or `.tar.gz`) artefact for the version you're
-  installing. The version below is **2.7.5**; substitute as needed.
+  installing. The version below is **2.7.6**; substitute as needed.
 - A web-browsing client that can reach the Splunk SH on port `8000`
   (HTTPS by default).
 - At least one of: an Anthropic API key (for the bootstrap LLM),
@@ -189,7 +189,7 @@ $SPLUNK_HOME/bin/splunk restart
 
 > **SHC:** push the tarball through the deployer; members will
 > restart automatically when the bundle is applied. Verify each member
-> reports the same `version = 2.7.5` in `default/app.conf` after the
+> reports the same `version = 2.7.6` in `default/app.conf` after the
 > rolling restart.
 
 ## 1b. What the install actually creates
@@ -584,7 +584,9 @@ Then:
    restart only.
 3. **Seeds re-merge themselves.** `itmip_llm_startup_seed.py` is idempotent and
    **missing-only — it never overwrites an edited or user-authored row**. The
-   model catalogue is separately gated on `SEED_VERSION`.
+   model catalogue is separately gated on `SEED_VERSION`. Shipped agent templates
+   and skills that nobody edited are brought up to date when an administrator
+   first opens Adjutant AI after the upgrade.
 4. **Shipped content comes via content packs**, not the seed job:
    auto-upgrade-unmodified, **skip customer-modified**, preserve tenancy,
    reversible retire. `plan` is a dry run that writes nothing. The pack carries
@@ -628,7 +630,7 @@ Refer to the role-specific manuals:
 - **[the knowledge-layer guide](./tools/knowledge-layer.md)** — the admin Knowledge
   tab and connectors (1.0.0+). SSE security content now flows through
   the `security-content` tools (1.2.0), not a connector.
-- **the troubleshooting guide** — symptom-driven
+- **[the troubleshooting guide](./troubleshooting.md)** — symptom-driven
   guide for install issues, KVStore problems, browser caches,
   backup/restore, SHC bundle replication, license activation,
   and the common Splunk gotchas this app hits.

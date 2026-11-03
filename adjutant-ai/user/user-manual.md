@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.7.5
-**Last updated:** 2026-10-12
+**App version:** 2.7.6
+**Last updated:** 2026-10-30
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
 three, see [the admin manual](../admin/admin-manual.md) instead: you get extra tabs and
@@ -66,11 +66,13 @@ Adjutant AI turns plain English into:
 
 - **SPL searches** — generate, improve, audit, explain.
 - **Simple XML dashboards** and panels, including large multi-panel
-  dashboards, which the assistant now assembles panel-by-panel so they
-  render reliably (no truncation or escaping errors). A dashboard that reads
-  index data gets a **Data quality** row at the top when it is published:
-  the ingestion-check result for its sourcetypes (counts only) and the newest
-  event per index, or a plain "not checked" with the reason.
+  dashboards. **Build a Simple XML dashboard** describes the dashboard and
+  the app's compiler checks every search, builds the dashboard and opens it
+  once before publishing it, in one step. A dashboard that reads index data
+  gets a **Data quality** section at the top when it is published: the
+  ingestion-check result for its sourcetypes, or a plain "not checked" with
+  the reason. A panel that is empty in its time range is reported, not
+  blocked.
 - **Saved searches** and **alerts** (alert creation requires the
   `power` role).
 - **Reports** and **lookups**.
@@ -125,7 +127,7 @@ the common case; see the section above on where the app runs).
 The header shows:
 
 ```
-Adjutant AI   [License badge if any]   v2.7.5
+Adjutant AI   [License badge if any]   v2.7.6
 App: <your-current-app>  •  User: <you>  •  Org: <ORG>  •  BU: <BU>
 ```
 
@@ -177,7 +179,7 @@ left-hand nav. They are operator views and are visible to administrators only
 |---|---|
 | **Adjutant AI — ITSI RCA** | Root-cause investigations the assistant has run. |
 | **Adjutant AI — Automation Outcomes** | What automated runs did, and how they turned out. |
-| **Adjutant AI — AI Activity** | Assistant activity over time. |
+| **Adjutant AI — AI Activity** | Assistant activity over time. Administrators also reach it from the Console's **Tokens & Costs** tab, filtered to their Organisation and Business Unit. |
 | **Adjutant AI — LLM Health** | Whether the AI connections are answering. |
 | **Adjutant AI — Resource Consumption** | What the app is costing in resources. |
 | **Adjutant AI — Pipeline Knobs** | The tuning settings currently in effect. |
@@ -193,8 +195,8 @@ This is the main workspace. The flow is:
    an agent: a pre-tuned prompt for a common task ("Build a SPL search",
    "Improve an existing SPL", "Build a Simple XML dashboard", "AI
    Toolkit – Smart outlier detection (single metric)", "ATT&CK Tactic Hunt —
-   Technique Coverage Dashboard" (only appears when Splunk Security
-   Essentials is installed), and more; which ones you see depends on your
+   Technique Coverage Dashboard" (in preview (visible to administrators), and
+   only when Splunk Security Essentials is installed), and more; which ones you see depends on your
    Org/BU and roles). If you don't pick one,
    the router picks the right agent for you.
 
@@ -331,10 +333,10 @@ once, so the parts add up to the whole; when steps ran at the same time the stri
 more) is noted under the strip as *… not attributed*.
 
 **The steps.** Each row shows a plain name (*Splunk search*, *Run saved search*,
-*List indexes*, *Save search*, *Create alert*, *Dashboard builder*, *Model*, and so
+*List indexes*, *Save search*, *Create alert*, *Compile dashboard*, *Model*, and so
 on), what the step is for (built from what it actually did, for example the index,
-the time range and the command of a search, or *Added panel: Errors by host* for the
-dashboard builder), and its duration. Hover a row to see the tool's technical name.
+the time range and the command of a search, or *Created dashboard: Login failures*
+for a dashboard), and its duration. Hover a row to see the tool's technical name.
 Model rounds read *Planned the next step*, *Read the tool results* or *Wrote the
 answer*.
 
@@ -351,6 +353,7 @@ A running step also shows a **live line**, updated every second or two:
 | *Cancelling* | You cancelled the search. |
 | *Failed at Splunk* | Splunk reported an error. |
 | *Waiting for the model (…)* / *Waiting for response (…)* | A model round, or another tool, is still working. |
+| *Waiting for you to approve* | The step needs your approval; its dialog is open. It has no clock: the time is yours, not the step's. |
 
 Click a row (or press Enter on it) to see its details: the step, its purpose, its
 status, when it started and how long it took, a short summary of what came back, and
@@ -375,6 +378,10 @@ failed; a pulsing dot means the step is still running. The notes you can see:
 - `Refused: …`, when the app refused the step on purpose, for example a search
   containing a command that is not allowed. The note gives the reason, cut short at a
   word (caution, not a failure);
+- `ⓘ Caught and corrected: …`, when the app refused a step and a later call of the same
+  tool on the same object in the same question succeeded (information only);
+- `ⓘ Name checked: free`, when the assistant looked up a dashboard name, found nothing,
+  and then created a dashboard with that name in the same question (information only);
 - `Blocked by policy`, which is also what you see when you answered no in the
   write-action confirmation;
 - `Partial result: …`, when a step returned only part of its result, for example a
@@ -405,7 +412,9 @@ and so on; the full list is in the row's details.
 whole question at once: the running model call and any running Splunk searches are
 cancelled, and no new step starts. Nothing is undone: an object the assistant already
 created stays. The headline then reads *Cancelled after …*, and the question is
-recorded as cancelled.
+recorded as cancelled. While a dashboard is being built, Stop also ends the build:
+nothing more is written, and the dashboard is not published. A staging copy made before
+the Stop is removed later by the app's own cleanup.
 
 **Cancel search.** A step that is running a Splunk search shows **Cancel search**
 under its purpose. It stops that one search and lets the question continue. The
@@ -845,8 +854,8 @@ check (see your admin, or [the CDTSM forecasting guide](../admin/integrations/cd
 ## ATT&CK Tactic Hunt — technique coverage dashboard
 
 If your Splunk has **Splunk Security Essentials (SSE)** installed, an extra
-agent, **ATT&CK Tactic Hunt — Technique Coverage Dashboard**, appears
-in the agent picker in the Console. Pick a MITRE ATT&CK tactic and it builds a dashboard that
+agent, **ATT&CK Tactic Hunt — Technique Coverage Dashboard**, in preview (visible to
+administrators), appears in the agent picker in the Console. Pick a MITRE ATT&CK tactic and it builds a dashboard that
 shows, per technique in that tactic, whether you currently have detection
 coverage and evidence in your data. The coverage is grounded in SSE's **real
 detections**, not the LLM's guesses, so what you see reflects what your
@@ -855,10 +864,13 @@ environment can actually catch.
 **It will not lie to you with a green zero.** A technique with no hits in the
 time window you chose is shown as a neutral "no evidence" tile, never a
 reassuring green "0" that could be mistaken for "all clear". That keeps you
-from trusting coverage you don't really have.
+from trusting coverage you don't really have. If the hunt's own searches fail or
+find no events it can use, it stops and tells you which search failed; it never
+fills the dashboard from other data.
 
-**Needs Splunk Security Essentials.** If you do not see this agent, SSE is
-not installed or not visible to you — ask your admin.
+**Needs Splunk Security Essentials.** If you do not see this agent, you are not
+an administrator (it is in preview), or SSE is not installed or not visible to
+you — ask your admin.
 
 ## ServiceNow — ask about (and raise) tickets
 
@@ -1052,5 +1064,5 @@ records, nothing from a step's Output tab.
   point them at [the admin manual](../admin/admin-manual.md).
 - Something's broken in the UI (blank dashboard, "no LLM
   configured", a tool the LLM says it can't find): your admin
-  can walk through the troubleshooting guide.
+  can walk through [the troubleshooting guide](../admin/troubleshooting.md).
 - Provider-specific notes: the supported-LLM matrix.

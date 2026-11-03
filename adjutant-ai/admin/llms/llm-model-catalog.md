@@ -1,10 +1,10 @@
 ---
-sidebar_position: 4
+sidebar_position: 5
 ---
 
 # LLM Models & Cost Catalogue
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-10-28
 **Status:** definitive. This is the reference for *which LLMs Adjutant AI can use*,
 what they cost, how one gets chosen, and how to add one the app has never heard of.
@@ -534,7 +534,7 @@ and fallback paths never throw "streaming required".
 > **Why the floor is 8192 and not lower.** A smaller cap truncates large
 > artifacts. A multi-panel dashboard's XML alone can exceed it, and when it does
 > the model hits its limit **mid-`tool_use`**: the partial JSON loses the `xml`
-> and `name` arguments, and `splunk_create_dashboard_xml` throws "name and xml are
+> and `name` arguments, and the dashboard write fails with "name and xml are
 > required". Observed on a 20-panel MITRE dashboard failing five times in a row.
 
 > **26 of the 31 seeded rows carry `max_output_tokens = 0`** — every non-Anthropic

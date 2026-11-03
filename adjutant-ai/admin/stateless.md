@@ -1,10 +1,10 @@
 ---
-sidebar_position: 3
+sidebar_position: 4
 ---
 
 # Stateless operation
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-09-22
 **Audience:** Splunk administrators running Adjutant AI on a search head that is
 rebuilt from an image.
@@ -108,9 +108,9 @@ on, so nothing here changes an existing install.
   Adjutant itself owns is restored; a customisation stored in a neighbouring app is not.
 - **Lookup CSVs are not synced.** Nothing writes them yet, so there is nothing to lose today — but
   do not assume a lookup you add by hand survives the roll.
-- **The KV Store changelog is index-only.** It is written to an index, and replaying it needs a
-  search, which a heavy forwarder cannot run. The snapshot-plus-write-through path is what restores
-  a rolling instance; the changelog is not part of that path.
+- **The KV Store changelog is index-only, and for audit.** It is written to an index and is not
+  used to restore anything. The snapshot-plus-write-through path is what restores a rolling
+  instance.
 
 **The practical reading.** State survives a rebuild, and so do secrets, provided their refs name
 the external store. Point `secrets_backend` at `aws_secrets_manager`, give the instance role

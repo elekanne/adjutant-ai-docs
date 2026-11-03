@@ -1,10 +1,10 @@
 ---
-sidebar_position: 15
+sidebar_position: 16
 ---
 
 # CDTSM: Cisco Deep Time Series Model agent templates
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-09-22
 **Audience:** Splunk admins and analysts setting up or running CDTSM forecasting
 and anomaly detection through Adjutant AI.
@@ -257,11 +257,11 @@ That is the entire footprint — three seeds and one read-only tool, all fronten
 ### 8.2 Runtime path (one forecast)
 
 1. The user opens the assistant inside their own app, picks a CDTSM agent, fills the guided form, and sends.
-2. The LLM (browser-direct or splunk_proxy) runs the agent loop, calling the **existing** tools over **browser -> splunkd REST**: `splunk_list_apps` (gate on MLTK >= 5.7.3), `splunk_check_cdtsm_availability`, `splunk_run_search`, `splunk_create_saved_search`, and `splunk_create_dashboard_xml` for the proof dashboard.
+2. The LLM (browser-direct or splunk_proxy) runs the agent loop, calling the **existing** tools over **browser -> splunkd REST**: `splunk_list_apps` (gate on MLTK >= 5.7.3), `splunk_check_cdtsm_availability`, `splunk_run_search`, `splunk_create_saved_search`, and `splunk_compile_dashboard` for the proof dashboard.
 3. When a saved search runs, **splunkd** executes `… | apply CDTSM …`, which hands off **inside MLTK** (`cdtsm_pkg`) to the model provider:
    - **Splunk Cloud** -> Splunk-hosted GPUs (the SCS provider); caller needs `list_tokens_scs`.
    - **On-premise** -> the customer-run open-source **CTS server** (FastAPI, `POST /cdtsm/v1/ai/infer`), selected because `mlspl.conf [CTSM] self_hosted_cdtsm_endpoint` is set; the bearer token is read from `storage/passwords` realm `aitk_fm_tokens`, name `CDTSM_AUTH_TOKEN`.
-4. The forecast / anomaly columns return to the saved search; the LLM writes the proof dashboard XML by hand and publishes it with `splunk_create_dashboard_xml` (the AI Toolkit Forecast / Anomaly custom viz + the holdback backtest, §7; the Simple XML builder cannot place a custom viz, so the templates do not use it here) and delivers a plain-language summary.
+4. The forecast / anomaly columns return to the saved search; the LLM describes the proof dashboard as an intent and builds it with `splunk_compile_dashboard` (the AI Toolkit Forecast / Anomaly custom viz as a `viz: "custom"` panel + the holdback backtest, §7) and delivers a plain-language summary.
 
 ### 8.3 Why it is additive and gated
 

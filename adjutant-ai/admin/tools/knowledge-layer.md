@@ -1,10 +1,10 @@
 ---
-sidebar_position: 9
+sidebar_position: 10
 ---
 
 # Knowledge layer
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins who decide what reference knowledge the assistant may use, and who want
 to know what the assistant reads and what it leaves behind in Splunk.
@@ -249,11 +249,9 @@ the result which form it saved and why.
 
 ### Dashboards
 
-Simple XML and Dashboard Studio dashboards. Since 2.7.5 a Simple XML dashboard published with the
-dashboard builder gets a **Data quality** row at the top, added by the app: a note with the result
-of the ingestion health check and a **Newest event per index** table. Dashboards that read only
-lookups, REST or metrics get no such row, and a republish replaces the row rather than adding a
-second one.
+Simple XML and Dashboard Studio dashboards. Since 2.7.6 every new dashboard is built by the
+compiler, in Simple XML or Dashboard Studio, and opens with the compiler's **Data quality** header,
+which carries the ingestion check of the indexes its panels read.
 
 ### Lookups
 
@@ -284,8 +282,7 @@ maintenance windows, and ServiceNow incidents, events, CMDB records and security
 
 ### What the assistant does not create
 
-Builder steps before publish (`splunk_xml_*` and `splunk_builder_*`, except the publish tools) only
-change a draft in the browser. `splunk_generate_conf_package` returns a downloadable package and
+`splunk_generate_conf_package` returns a downloadable package and
 changes nothing in Splunk. `splunk_validate_full_range` only runs searches.
 
 ---
@@ -306,12 +303,12 @@ Things to know when you edit:
 
 - **New rows belong to an Org and Business Unit.** The editor asks for both; rows shared with
   every Org are the shipped ones.
-- **Status.** A rule or entry is Operational or Draft. In 2.7.5 a Draft row is still served to
-  the assistant, so do not save guidance you are not ready for it to use.
+- **Status.** A rule or entry is Operational or Draft. Only Operational rows are served to the
+  assistant; a Draft row waits, unused, until you switch it to Operational.
 - **Shipped rows.** The app refreshes its shipped rules, entries and notes every five minutes, but
   only rows nobody has edited. Editing a shipped row makes it yours and stops the refresh for it.
-  Deleting a shipped row does not last: the next refresh puts it back. To neutralise a shipped
-  row, edit it.
+  Deleting a shipped row lasts: the row is kept, marked deleted, so the refresh leaves it out and
+  it is never served.
 - **Content packs.** The **Content pack** card on the Backups tab imports and upgrades rules and
   entries, and can retire them. A retired row is not served.
 - **Backups.** A KV store backup includes connectors, rules and entries. The shipped notes are not
@@ -346,8 +343,11 @@ Curated entries are always considered for security intents. The per-connector se
 
 The Connectors tab shows these values under **Show tuning** but cannot change them. An admin
 changes them with a POST to the `itmip_llm/knowledge/connectors` REST endpoint; a refresh of the
-shipped connectors keeps the values you set. A value of zero is read as the default, so use a small
-positive number instead.
+shipped connectors keeps the values you set. Zero is a value: `weight` 0 mutes a connector,
+`priority` 0 sorts its results last, and `routing_threshold` 0 shortlists it on almost every
+request. Leave a setting empty to use its default. One correction is made for you: `local-curated`
+shipped with a `routing_threshold` of 0, which was read as 0.3; if that value was never changed, the
+refresh sets it to 0.3 once and records the change in the audit log.
 
 **Test routing** routes a request you type, with an intent, and shows the shortlist with each
 connector's score and reason, and the connectors it skipped. In 2.7.5 the MITRE technique and data
@@ -371,7 +371,7 @@ Was the assistant routing before searching?
 ```spl
 index=main sourcetype=ai_knowledge_metrics kind=ai_knowledge_search
 | spath
-| eval routed=if(was_routed=="true" OR was_routed==true, "routed", "not routed")
+| eval routed=if(was_routed="true", "routed", "not routed")
 | stats count by routed
 ```
 
@@ -390,7 +390,7 @@ Which entries does the assistant use?
 ```spl
 index=main sourcetype=ai_knowledge_metrics kind=ai_knowledge_static_rule_match
 | spath
-| stats sum(eval(used=="true" OR used==true)) as used_count, count as reports by source_id
+| stats count(eval(used="true")) as used_count, count as reports by source_id
 | eval use_rate=round(used_count*100/reports,1)
 | sort -reports
 ```

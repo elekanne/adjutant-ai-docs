@@ -1,10 +1,10 @@
 ---
-sidebar_position: 8
+sidebar_position: 9
 ---
 
 # Skills
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins who decide what rules shape the assistant's work, and who edit
 skills or agent templates.
@@ -39,8 +39,9 @@ out a skill whose required apps are not installed, and leaves out
 [`alert-companion-dashboard`](#alert-companion-dashboard) when **Also build a proof dashboard** is
 off.
 
-Skills shape interactive runs. Unattended runs (alert-triggered and scheduled) use the agent
-template's own prompt and the base guardrails, without skills.
+Unattended runs (alert-triggered and scheduled) get the agent template's skills too, assembled
+the same way for the run's Org and BU. They leave out a skill that needs a tool the unattended
+runner does not offer, and the proof-dashboard skills, and name what they left out.
 
 ## Editing skills
 
@@ -69,7 +70,7 @@ code:
 Titles and agent template names are quoted exactly as the app shows them.
 
 <!-- generated:skills-summary (scripts/gen_knowledge_docs.ts; do not edit) -->
-The app ships **53 skills**.
+The app ships **52 skills**.
 
 | Skill | Title in the app | Category | Status | Agent templates |
 |---|---|---|---|---|
@@ -78,13 +79,12 @@ The app ships **53 skills**.
 | [spl-review-correctness](#spl-review-correctness) | Silent failure modes, anti-patterns and severity | search | Operational | 1 |
 | [spl-review-rewrites](#spl-review-rewrites) | What to write instead | search | Operational | 1 |
 | [spl-review-evidence](#spl-review-evidence) | Proving a rewrite is equivalent | search | Operational | 1 |
-| [spl-perf-priorities](#spl-perf-priorities) | SPL performance priorities | search | Operational | 39 |
+| [spl-perf-priorities](#spl-perf-priorities) | SPL performance priorities | search | Operational | 38 |
 | [spl-validation-loop](#spl-validation-loop) | SPL validation + self-correct loop | search | Operational | 39 |
-| [dashboard-xml-discipline](#dashboard-xml-discipline) | Simple XML dashboard discipline | dashboards | Operational | 22 |
-| [dashboard-xml-validation-loop](#dashboard-xml-validation-loop) | Simple XML dashboard validation + render-check loop | dashboards | Operational | 23 |
-| [dashboard-studio-versioning](#dashboard-studio-versioning) | Dashboard Studio version-awareness | dashboards | Draft | 1 |
+| [dashboard-xml-discipline](#dashboard-xml-discipline) | Simple XML dashboard discipline | dashboards | Operational | 1 |
+| [dashboard-xml-validation-loop](#dashboard-xml-validation-loop) | Simple XML dashboard validation + render-check loop | dashboards | Operational | 2 |
 | [dashboard-proof-required](#dashboard-proof-required) | Every artifact implies a proof dashboard | dashboards | Operational | 16 |
-| [viz-best-fit](#viz-best-fit) | Visualization best-fit selection | dashboards, visualization | Operational | 17 |
+| [viz-best-fit](#viz-best-fit) | Visualization best-fit selection | dashboards, visualization | Operational | 16 |
 | [alert-companion-dashboard](#alert-companion-dashboard) | Alerts never ship alone — companion dashboard mandatory | alerts | Operational | 3 |
 | [ml-aiworkbench-naming-and-share](#ml-aiworkbench-naming-and-share) | MLTK aiworkbench naming + global share handler | ai-toolkit | Operational | 10 |
 | [ml-data-readiness-precheck](#ml-data-readiness-precheck) | MLTK data-readiness pre-check | ai-toolkit | Operational | 7 |
@@ -94,7 +94,7 @@ The app ships **53 skills**.
 | [read-only-by-default-soc](#read-only-by-default-soc) | Read-only by default for SOC / SecOps work | security-soc | Operational | 11 |
 | [read-only-by-default-itops](#read-only-by-default-itops) | Read-only by default for ITSI work | service-management | Operational | 9 |
 | [data-vs-service-distinction](#data-vs-service-distinction) | Data broken vs service broken — the two-verdict rule | service-management, data-platform | Operational | 11 |
-| [naming-collision-handling](#naming-collision-handling) | Knowledge object name-collision handling | knowledge-objects | Operational | 23 |
+| [naming-collision-handling](#naming-collision-handling) | Knowledge object name-collision handling | knowledge-objects | Operational | 20 |
 | [template-authoring-discipline](#template-authoring-discipline) | Agent authoring discipline | general, authoring | Operational | 2 |
 | [prompt-injection-defense-on-authored-content](#prompt-injection-defense-on-authored-content) | Defense against prompt injection in authored content | general, authoring, security | Operational | 2 |
 | [consult-security-knowledge-first](#consult-security-knowledge-first) | Consult the knowledge layer for security-flavoured tasks | security, knowledge, general | Operational | 20 |
@@ -115,7 +115,7 @@ The app ships **53 skills**.
 | [monitoring-self-health](#monitoring-self-health) | Monitoring self-health — is the KPI even being computed? | service-management, data-platform | Operational | 1 |
 | [rca-probable-cause-language](#rca-probable-cause-language) | RCA language discipline — probable cause, evidence strength, honest uncertainty | service-management | Operational | 1 |
 | [fraud-entity-resolution](#fraud-entity-resolution) | Resolving fraud entities before anything else | security-soc | Operational | 7 |
-| [dashboard-ir-authoring](#dashboard-ir-authoring) | Dashboards as an IR, not as markup | dashboards | Operational | 2 |
+| [dashboard-ir-authoring](#dashboard-ir-authoring) | Dashboards as an intent, not as markup | dashboards | Operational | 25 |
 | [fraud-dashboard-structure](#fraud-dashboard-structure) | Fraud dashboards — fixed structure, honest panels | security-soc, dashboards | Operational | 4 |
 | [fraud-risk-scoring-discipline](#fraud-risk-scoring-discipline) | Fraud risk scoring — weighted, decomposable, RBA-aligned | security-soc | Operational | 4 |
 | [detection-scope-fidelity](#detection-scope-fidelity) | Detection scope fidelity — match what they asked for, and prove the row | security-soc | Operational | 1 |
@@ -223,7 +223,7 @@ Gives the assistant a fixed order of performance priorities when it writes or re
 - **Title in the app:** SPL performance priorities
 - **Category:** search. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 39: Build a SPL search; Improve an existing SPL; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build a Dashboard Studio JSON dashboard; Build / improve an alert; Build / improve a report; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Behavioral Profile Builder
+- **Agent templates:** 38: Build a SPL search; Improve an existing SPL; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Behavioral Profile Builder
 - **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -247,7 +247,7 @@ Makes the assistant validate every search against the user's environment before 
 
 ### dashboard-xml-discipline
 
-Sets the rules for Simple XML dashboards: build with the `splunk_xml_*` builder (`splunk_xml_create`, `splunk_xml_add_input`, `splunk_xml_add_panel`, `splunk_xml_publish`) for anything beyond a one- or two-panel dashboard, except custom-visualisation dashboards, which are hand-written with `splunk_create_dashboard_xml`. It covers token discipline, raw HTML only inside HTML panels, keeping time range divided by span under 50,000 buckets, transforming base searches, uniform severity colours, a default time range, cross-panel drilldown that shows what was clicked, self-contained dashboards with no external CSS or JavaScript, and a "How to read this" panel on every dashboard. A TrackMe feed-health panel is added only when it is relevant and TrackMe confirms it tracks the indexes.
+Sets the rules for editing an existing hand-built Simple XML dashboard with `splunk_update_dashboard_xml`; a new dashboard is created by the compiler. It covers token discipline, a custom visualisation as the panel's own visualisation element, raw HTML only inside HTML panels, keeping time range divided by span under 50,000 buckets, transforming base searches, uniform severity colours, a default time range, cross-panel drilldown that shows what was clicked, self-contained dashboards with no external CSS or JavaScript, and a "How to read this" panel on every dashboard. A TrackMe feed-health panel is added only when it is relevant and TrackMe confirms it tracks the indexes.
 
 **When it applies:** Any agent template that produces Simple XML dashboard markup.
 
@@ -255,8 +255,8 @@ Sets the rules for Simple XML dashboards: build with the `splunk_xml_*` builder 
 - **Title in the app:** Simple XML dashboard discipline
 - **Category:** dashboards. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 22: Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center
-- **Tools it steers:** `splunk_xml_create`, `splunk_xml_add_input`, `splunk_xml_add_panel`, `splunk_xml_publish`, `splunk_create_dashboard_xml`, `splunk_xml_add_tab_group`, `splunk_xml_add_base_search`, `splunk_get_dashboard_panel_data`, `splunk_xml_set_color_tokens`, `trackme_health_for_indexes`
+- **Agent templates:** 1: Improve a Simple XML dashboard
+- **Tools it steers:** `splunk_update_dashboard_xml`, `splunk_revise_dashboard`, `splunk_get_dashboard_panel_data`, `trackme_health_for_indexes`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
 <!-- /generated:skill:dashboard-xml-discipline -->
@@ -271,31 +271,15 @@ Makes the assistant validate a Simple XML dashboard in two stages: a structural 
 - **Title in the app:** Simple XML dashboard validation + render-check loop
 - **Category:** dashboards. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 23: Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center
-- **Tools it steers:** `splunk_xml_publish`, `splunk_create_dashboard_xml`, `splunk_update_dashboard_xml`, `splunk_xml_update_panel`, `splunk_xml_create`, `splunk_get_dashboard_panel_data`, `splunk_list_visualizations`, `splunk_proof_snapshot`
+- **Agent templates:** 2: Improve a Simple XML dashboard; Audit & refresh an existing ML use case
+- **Tools it steers:** `splunk_update_dashboard_xml`, `splunk_revise_dashboard`, `splunk_get_dashboard_panel_data`, `splunk_list_visualizations`, `splunk_proof_snapshot`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups)
 <!-- /generated:skill:dashboard-xml-validation-loop -->
 
-### dashboard-studio-versioning
-
-Makes Dashboard Studio work version-aware: the assistant calls `splunk_get_version` first, uses the studio-capability knowledge entry for the installed version band, and only uses features that version supports, falling back to a safe subset rather than improvising JSON. Studio dashboards are always built with the `splunk_builder_*` tools, never hand-written in chat, and publish failures get at most three fix attempts. This skill ships as a draft.
-
-**When it applies:** Any Dashboard Studio (version 2 JSON) agent template.
-
-<!-- generated:skill:dashboard-studio-versioning (scripts/gen_knowledge_docs.ts; do not edit) -->
-- **Title in the app:** Dashboard Studio version-awareness
-- **Category:** dashboards. **Status:** Draft.
-- **Needs:** no other app
-- **Agent templates:** 1: Build a Dashboard Studio JSON dashboard
-- **Tools it steers:** `splunk_get_version`, `splunk_route_knowledge`, `splunk_search_knowledge`, `splunk_get_knowledge_entry`
-- **Knowledge it uses:** [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools)
-- **Knowledge it creates:** none
-<!-- /generated:skill:dashboard-studio-versioning -->
-
 ### dashboard-proof-required
 
-Requires that every saved artifact ends with a proof dashboard someone can open to see whether it actually does what was asked. The dashboard is built with the `splunk_xml_*` builder and carries a fixed panel set: a time picker (left out when every panel reads a proof snapshot), a headline KPI tile, a trend of the same metric, a detail table of recent rows, and an HTML panel explaining when the artifact fires and how to investigate. Alerts link to the dashboard in their description, and model-building agents add panels for training data, recent predictions and, for forecasts, holdback accuracy.
+Requires that every saved artifact ends with a proof dashboard someone can open to see whether it actually does what was asked. The dashboard is built with `splunk_compile_dashboard` and carries a fixed panel set: a time picker (left out when every panel reads a proof snapshot), a headline KPI tile, a trend of the same metric, a detail table of recent rows, and an HTML panel explaining when the artifact fires and how to investigate. Alerts link to the dashboard in their description, and model-building agents add panels for training data, recent predictions and, for forecasts, holdback accuracy.
 
 **When it applies:** Agent templates that create alerts, MLTK models, ES notable updates, ITSI episode actions or investigations.
 
@@ -304,7 +288,7 @@ Requires that every saved artifact ends with a proof dashboard someone can open 
 - **Category:** dashboards. **Status:** Operational.
 - **Needs:** no other app
 - **Agent templates:** 16: Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Investigation; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center
-- **Tools it steers:** `splunk_xml_create`, `splunk_xml_add_input`, `splunk_xml_add_panel`, `splunk_xml_publish`
+- **Tools it steers:** `splunk_compile_dashboard`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
 <!-- /generated:skill:dashboard-proof-required -->
@@ -319,15 +303,15 @@ Makes the assistant pick the chart that best fits the question. It first checks 
 - **Title in the app:** Visualization best-fit selection
 - **Category:** dashboards, visualization. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 17: Build a Simple XML dashboard; Improve a Simple XML dashboard; Build a Dashboard Studio JSON dashboard; Data visualization helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard
-- **Tools it steers:** `splunk_list_visualizations`, `splunk_get_visualization_docs`, `splunk_xml_set_color_tokens`
+- **Agent templates:** 16: Build a Simple XML dashboard; Improve a Simple XML dashboard; Data visualization helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard
+- **Tools it steers:** `splunk_list_visualizations`, `splunk_get_visualization_docs`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
 <!-- /generated:skill:viz-best-fit -->
 
 ### alert-companion-dashboard
 
-Requires every scheduled alert to ship with a companion diagnostic dashboard, created first with the `splunk_xml_*` builder and render-checked before the alert exists. The alert is then created with `splunk_create_alert`, with a dashboard link in its description, a severity (default medium), a suppression period (default one hour) and the requesting user among the email recipients. If the dashboard cannot be built in three attempts, the alert is not created.
+Requires every scheduled alert to ship with a companion diagnostic dashboard, created first with `splunk_compile_dashboard`, whose result says per panel whether it drew, before the alert exists. The alert is then created with `splunk_create_alert`, with a dashboard link in its description, a severity (default medium), a suppression period (default one hour) and the requesting user among the email recipients. If the dashboard cannot be built in three attempts, the alert is not created.
 
 **When it applies:** Any agent template that creates a scheduled alert.
 
@@ -336,7 +320,7 @@ Requires every scheduled alert to ship with a companion diagnostic dashboard, cr
 - **Category:** alerts. **Status:** Operational.
 - **Needs:** no other app
 - **Agent templates:** 3: Build / improve an alert; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Outlier ALERT + diagnostic dashboard
-- **Tools it steers:** `splunk_xml_create`, `splunk_xml_add_input`, `splunk_xml_add_panel`, `splunk_xml_publish`, `splunk_get_dashboard_panel_data`, `splunk_create_alert`
+- **Tools it steers:** `splunk_compile_dashboard`, `splunk_create_alert`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards)
 <!-- /generated:skill:alert-companion-dashboard -->
@@ -479,7 +463,7 @@ Makes the assistant check whether a name is already taken before saving any name
 - **Title in the app:** Knowledge object name-collision handling
 - **Category:** knowledge-objects. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 23: Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build a Dashboard Studio JSON dashboard; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Create your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard
+- **Agent templates:** 20: Build a SPL search; Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Create your own agent
 - **Tools it steers:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_get_dashboard_studio_json`, `splunk_list_ml_models`, `splunk_list_lookups`, `splunk_update_dashboard_xml`, `splunk_update_saved_search`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards)
@@ -535,7 +519,7 @@ Makes the assistant consult the knowledge layer before writing its own SPL for s
 
 ### cdtsm-discipline
 
-Governs work with the pre-trained Cisco Deep Time Series Model, which has no training step and no model object. The assistant first confirms AI Toolkit 5.7.3 or later with `splunk_list_apps` and refuses if it is missing, never calls `splunk_share_mltk_model_globally`, uses the CDTSM naming pattern, respects the parameter constraints and the 24-hour detection window, and runs the scoring search once and snapshots it with `splunk_proof_snapshot` for the proof dashboard. That dashboard is hand-written with `splunk_create_dashboard_xml` around the AI Toolkit forecast or anomaly custom visualisation; a 401 at verify time is often a token-sharing problem (checked with `splunk_check_cdtsm_availability`) and does not stop delivery.
+Governs work with the pre-trained Cisco Deep Time Series Model, which has no training step and no model object. The assistant first confirms AI Toolkit 5.7.3 or later with `splunk_list_apps` and refuses if it is missing, never calls `splunk_share_mltk_model_globally`, uses the CDTSM naming pattern, respects the parameter constraints and the 24-hour detection window, and runs the scoring search once and snapshots it with `splunk_proof_snapshot` for the proof dashboard. That dashboard is built with `splunk_compile_dashboard` around the AI Toolkit forecast or anomaly custom visualisation; a 401 at verify time is often a token-sharing problem (checked with `splunk_check_cdtsm_availability`) and does not stop delivery.
 
 **When it applies:** The three CDTSM agent templates (forecasting, anomaly detection and predictive alerting), which use the pre-trained model rather than training-based MLTK.
 
@@ -544,7 +528,7 @@ Governs work with the pre-trained Cisco Deep Time Series Model, which has no tra
 - **Category:** ai-toolkit. **Status:** Operational.
 - **Needs:** Splunk_ML_Toolkit 5.0.0 or later
 - **Agent templates:** 3: AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting
-- **Tools it steers:** `splunk_list_apps`, `splunk_share_mltk_model_globally`, `splunk_create_dashboard_xml`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_list_visualizations`, `splunk_get_visualization_docs`, `splunk_check_cdtsm_availability`
+- **Tools it steers:** `splunk_list_apps`, `splunk_share_mltk_model_globally`, `splunk_compile_dashboard`, `splunk_run_search`, `splunk_proof_snapshot`, `trackme_health_for_indexes`, `splunk_list_visualizations`, `splunk_get_visualization_docs`, `splunk_check_cdtsm_availability`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections)
 <!-- /generated:skill:cdtsm-discipline -->
@@ -615,16 +599,16 @@ Makes the assistant check that data is parsed correctly, not just arriving on ti
 
 ### dashboard-ingestion-health
 
-Puts a data-ingestion health check at the top of dashboards that read index data. On the builder path, `splunk_xml_publish` adds the "Data quality" row itself (the ingestion-check verdict with counts and the newest event per index, a "No new data" banner, or "not checked" with the reason), and the assistant adds no ingestion section, banner or freshness panel of its own. That row covers only the Splunk-parse leg, so the assistant still adds, beside it, the TrackMe panel when `trackme_health_for_indexes` returns `tracked:true`, and a one-line note with the Cribl or Edge Processor verdict when the feed is fronted by one of them.
+Puts a data-ingestion health check at the top of dashboards that read index data. The compiler adds its "Data quality" header itself, with the ingestion check of the indexes the panels read, and the assistant adds no ingestion section, banner or freshness panel of its own. That row covers only the Splunk-parse leg, so the assistant still adds, beside it, the TrackMe panel when `trackme_health_for_indexes` returns `tracked:true`, and a one-line note with the Cribl or Edge Processor verdict when the feed is fronted by one of them.
 
-**When it applies:** Every dashboard-building agent template. On hand-written dashboards (`splunk_create_dashboard_xml` or `splunk_update_dashboard_xml`) and on the compiler path, the assistant builds the section itself: one "No new data" banner and nothing else for a static dataset (without calling an index static only because it has no recent events), or for a live index a section with the always-present Splunk leg (`splunk_check_ingest_health`, a freshness KPI and an ingestion-volume trend), TrackMe, Cribl or Edge Processor legs when they apply, and a one-line verdict note. A dashboard that reads only lookups gets no ingestion section.
+**When it applies:** Every dashboard-building agent template. On a compiled dashboard the compiler's header is that section. When editing a dashboard built by hand before 2.7.6 (`splunk_update_dashboard_xml`), the assistant builds the section itself: one "No new data" banner and nothing else for a static dataset (without calling an index static only because it has no recent events), or for a live index a section with the always-present Splunk leg (`splunk_check_ingest_health`, a freshness KPI and an ingestion-volume trend), TrackMe, Cribl or Edge Processor legs when they apply, and a one-line verdict note. A dashboard that reads only lookups gets no ingestion section.
 
 <!-- generated:skill:dashboard-ingestion-health (scripts/gen_knowledge_docs.ts; do not edit) -->
 - **Title in the app:** Mandatory data-ingestion health panel on every dashboard
 - **Category:** dashboards, data-platform. **Status:** Operational.
 - **Needs:** no other app
 - **Agent templates:** 3: Build a Simple XML dashboard; Improve a Simple XML dashboard; Investigation
-- **Tools it steers:** `splunk_xml_publish`, `trackme_health_for_indexes`, `splunk_create_dashboard_xml`, `splunk_update_dashboard_xml`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, `splunk_route_tools`, `splunk_xml_add_panel`, `splunk_check_edge_processor_health`
+- **Tools it steers:** `trackme_health_for_indexes`, `splunk_update_dashboard_xml`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, `splunk_route_tools`, `splunk_check_edge_processor_health`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
 <!-- /generated:skill:dashboard-ingestion-health -->
@@ -812,11 +796,11 @@ Changes how dashboards are built: the assistant writes a description of the dash
 **When it applies:** Any agent that carries the dashboards-compiler tool category. For that agent it replaces the Simple XML dashboard discipline and validation-loop skills.
 
 <!-- generated:skill:dashboard-ir-authoring (scripts/gen_knowledge_docs.ts; do not edit) -->
-- **Title in the app:** Dashboards as an IR, not as markup
+- **Title in the app:** Dashboards as an intent, not as markup
 - **Category:** dashboards. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 2: Improve an existing SPL; Fraud Rule Builder
-- **Tools it steers:** `splunk_compile_dashboard`, `splunk_revise_dashboard`
+- **Agent templates:** 25: Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Command Center
+- **Tools it steers:** `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_revise_dashboard`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
 <!-- /generated:skill:dashboard-ir-authoring -->
@@ -912,7 +896,7 @@ Fixes the layout of the dashboard produced when the assistant explains a search,
 - **Category:** search-authoring. **Status:** Operational.
 - **Needs:** no other app
 - **Agent templates:** 1: Explain a SPL search
-- **Tools it steers:** `splunk_get_dashboard_panel_data`
+- **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
 <!-- /generated:skill:explain-dashboard-layout -->

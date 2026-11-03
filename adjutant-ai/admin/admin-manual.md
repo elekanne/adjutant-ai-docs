@@ -4,8 +4,8 @@ sidebar_position: 2
 
 # Admin manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.7.5
-**Last updated:** 2026-10-12
+**App version:** 2.7.6
+**Last updated:** 2026-11-02
 **Audience:** Splunk users holding `admin`, `splunk_admin` **or** `sc_admin`
 on the search head where this app is installed. Those three are the whole
 list — `bin/itmip_llm_common.py` `ADMIN_ROLES` is the single source of truth,
@@ -59,6 +59,14 @@ This document covers **only** the parts of the app that an admin sees
 that an end user doesn't. For everything an end user sees (the Console
 tab, History, Settings, attaching references, picking agents, the
 guardrail behaviour), read [the user manual](../user/user-manual.md) first.
+
+## Platform support: known issues
+
+**Splunk Enterprise 10.6 is not yet supported.** Splunk 10.6 replaces the KV store with a
+PostgreSQL-based service. That service writes the contents of stored records to the `_internal`
+index, which can include Adjutant AI conversation history, settings and the licence key, and it
+changes how some KV store queries behave. Until an Adjutant AI release supports Splunk 10.6, stay on
+Splunk 10.4.x, or limit search access to the `_internal` index to administrators.
 
 ## Multi-Org namespace model: design assumption
 
@@ -178,7 +186,7 @@ is never reused: the check fails closed to the Personal tier until it can be rea
 | `audit_logging` | **Enterprise+** | Audit tab + per-Org audit index config **(moved from Professional in 1.4.1)**. |
 | `data_integration` | **Enterprise+** | The integration programme *(2.7.0)*: reconciliation, integration flows, Scheduled Integrations, the approval and stage views for blocked integration writes, and writes to a ServiceNow or stage destination. A pending write can still be **cancelled** without it. |
 | `governance_logging` | **Enterprise+** | Governance change log (agent/tool/MCP/LLM-config changes). |
-| `reliability_llm_ops`, `ai_activity_dashboard`, `llm_health_dashboard`, `multi_model_orchestration` | **Enterprise+** | `ai_activity_dashboard` gates the *Adjutant AI Behaviour Analysis* agent. The other three keys are reserved and gate nothing in 2.7.0. The LLM Health and AI Activity dashboards ship at every tier (admin roles only) and are not gated by these keys (see [the LLM reliability guide](./llms/llm-reliability.md)). |
+| `reliability_llm_ops`, `ai_activity_dashboard`, `llm_health_dashboard`, `multi_model_orchestration` | **Enterprise+** | `ai_activity_dashboard` gates the *Adjutant AI Behaviour Analysis* agent. `reliability_llm_ops` decides whether an LLM configuration offers the **Reliability** tab; retry, fallback and the circuit breaker run on every tier (see [the LLM reliability guide](./llms/llm-reliability.md)). `llm_health_dashboard` and `multi_model_orchestration` are reserved and gate nothing. The LLM Health and AI Activity dashboards ship at every tier (admin roles only) and are not gated by these keys. |
 | `multi_deployment` | **MSP** | Multiple Orgs across deployments. |
 
 ### Named licensable features — the second gating dimension
@@ -481,12 +489,13 @@ Both go through a Python REST handler that enforces:
 ### Audit log — `itmip_authoring_changes`
 
 Every create / update — success **or** failure — emits one row to
-this admin-only KVStore collection. Query from SPL:
+this admin-only KVStore collection. It has no lookup definition, so read it
+through the KV Store REST API as an administrator (newest first; `timestamp`
+is epoch seconds):
 
-```spl
-| inputlookup itmip_authoring_changes
-| sort - timestamp
-| table _time, action, by_user, object_name, attempted_override_fields, errors
+```bash
+curl -k -u admin:<password> \
+  "https://<search-head>:8089/servicesNS/nobody/itmip_ai_splunk_assistent_app/storage/collections/data/itmip_authoring_changes?output_mode=json&sort=timestamp%3A-1&limit=50"
 ```
 
 Fields:
@@ -528,6 +537,10 @@ directly in the Agents tab's Edit modal:
 Available only when the licence ≥ Professional **and** the bootstrap
 Anthropic key is stored centrally (so per-question telemetry is
 written to the index).
+
+Under the tab's title, the line "For history and reporting, see the AI Activity dashboard." links to
+**AI Activity**, filtered to the Organisation and Business Unit selected in the Console. Opened from
+the app menu instead, AI Activity shows all Organisations.
 
 ### What's shown
 
@@ -600,6 +613,26 @@ Inside an Org, click **+ BU** → pick a 1-4 char short, a name,
 optional **Extra roles** (added to the Org's role match), optional
 **Extra users** (explicit user-name allow-list).
 
+### Org logo
+
+**Logo** on an Org's row opens the logo dialog. Choose a PNG or SVG file
+of up to 32 KB (a PNG at most 1024 × 1024 pixels, and at most 8 times
+wider than it is tall, or taller than it is wide), check it in the
+preview on the dark dashboard band, and click **Save**. **Remove logo**
+deletes it.
+
+The server checks every file before it is stored, whatever sends it:
+the type by the file's first bytes, the size, a PNG's dimensions, and an
+SVG against a list of allowed elements and attributes, so scripts, event
+handlers, external links and styles that load anything are refused. An
+animated PNG is refused too. A refused file is not stored, and the dialog
+shows why.
+
+Only `admin` and `sc_admin` can read or change the stored logos (the
+`itmip_org_brand` collection). The app gives each user the logo of their
+own Org only. A logo is included in the app's KV Store backup and
+restore, and is deleted with its Org.
+
 ### Cap enforcement
 
 Both UI and server enforce caps:
@@ -616,8 +649,8 @@ Both UI and server enforce caps:
 
 ### Deletion behaviour
 
-- `delete_org` cascades — every BU in that Org is also deleted, so
-  no orphan rows.
+- `delete_org` cascades — every BU in that Org, and the Org's logo,
+  is also deleted.
 - `delete_bu` removes only that one BU.
 - Both operations are admin-only and idempotent (404 is treated as
   "already gone").
@@ -783,7 +816,8 @@ where the agent history lookup resolves):
   verdicts good?* Verdict distribution, **Runs by agent (last 30d)**, terminal-state mix,
   write-back outcomes, latency p50/p95, token cost, and the deferred/failed
   "needs attention" table. The analyst-agreement headline (with coverage
-  beside it) activates with feedback capture.
+  beside it, both over the automated runs of the last 30 days) activates with
+  feedback capture.
 - **Adjutant AI — Pipeline Knobs** (`adjutant_ai_knobs`) — *is the plumbing
   healthy and which knob to tune?* Every limit knob paired with its measured
   actual (latency↔timeout, depth↔`max_queue_depth`, runners↔`max_parallel`,
@@ -972,15 +1006,11 @@ This is enough surface to warrant its own document — see
   the ESCU app `DA-ESS-ContentUpdate`) is installed and visible to the
   calling user, and are scoped per Org/BU like any other built-in. The
   former `sse-bridge` knowledge connector was retired in their favour.
-- **Simple XML dashboard builder tools** (1.4.0) — a `dashboards-simplexml`
-  tool category of seven route-unlocked tools (`splunk_xml_create`,
-  `splunk_xml_add_input`, `splunk_xml_add_panel`, `splunk_xml_update_panel`,
-  `splunk_xml_remove_panel`, `splunk_xml_preview`, `splunk_xml_publish`).
-  This is now the default path for
-  multi-panel dashboards: the LLM composes the dashboard via small typed
-  calls rather than emitting one large XML blob, so big dashboards no longer
-  truncate or mis-escape, and each panel can set its own `full_width` / `row`
-  layout.
+- **Dashboard compiler** (2.7.6) — every new dashboard is created with
+  `splunk_compile_dashboard`: the LLM describes it as an intent and the compiler
+  writes, checks and renders the Simple XML, so big dashboards do not truncate or
+  mis-escape. The Simple XML builder tools of 1.4.0 were retired in 2.7.6 for every
+  agent template, including custom ones.
 - **Customer-auth hook for IAM-gated targets** — `target_kind` is
   `"llm"` / `"tool"` / `"mcp"`. See
   [the customer authorisation hook guide](./security/customer-authorisation-hook.md).
@@ -1350,8 +1380,9 @@ For administrators:
 - **Trace view.** Every step of the question on one time axis, with a search's queued,
   running and fetch parts; steps that ran at the same time are marked with a bracket.
   Columns give the start, the duration, the status, a model round's tokens in and out,
-  a search's events read and rows, and what reached the model. *Attention only*, *Splunk
-  only*, sorting by start or by duration, and **Export** (the step records as JSON: ids,
+  a search's events read and rows, and what reached the model. *Attention only* (exactly
+  the steps the panel counts as needing attention), *Splunk only*, sorting by start or by
+  duration, and **Export** (the step records as JSON: ids,
   timings, statuses, counters and SPL, never the tools' input or output).
 - **Job Inspector.** The **Splunk job** tab opens Splunk's Job Inspector in its own
   window while the job exists. Splunk keeps Adjutant's search jobs for 10 minutes; after
@@ -1563,7 +1594,7 @@ in the product is affected.
 
 | Tier | What gets written, when |
 |---|---|
-| **Continuous change log** (`changes_index`, default `itmip_changes`, ~60-day retention) | One event per successful POST/DELETE on every backed-up collection. Lets restore replay forward from a snapshot to any timestamp. |
+| **Continuous change log** (`changes_index`, default `itmip_changes`, ~60-day retention suggested) | One event per successful POST/DELETE on every backed-up collection, for audit. Restore uses the snapshots only; the change log is not replayed. |
 | **Daily snapshot** (`snapshot_index`, default `itmip_snapshots`, 30/26w/24mo retention) | Full per-row snapshot of every backed-up collection (below). Manifest with SHA-256 per collection. Verification pass. Referenced-credentials inventory. |
 
 **What is backed up** — Adjutant's own collections:
@@ -1830,9 +1861,9 @@ surfaces as *skipped — customer-modified* instead.)
 
 - Content packs (versioned content delivery, integrity model, maintainer build CLI) → the content-packs guide.
 - Tool catalogue, custom tools, MCP servers → [the tool catalogue](./tools/tool-catalogue.md).
-- Dashboard Studio (JSON) pipeline + known failure modes → the Dashboard Studio guide. The Studio agent template currently ships in preview (`draft`, v0.9.5); that doc covers why and what needs to land for promotion.
+- Dashboard Studio dashboards → built by the **Build a Dashboard Studio dashboard** agent, in preview (visible to administrators), through the same compiler as Simple XML dashboards; see [the tool catalogue](./tools/tool-catalogue.md).
 - End-user concerns → [the user manual](../user/user-manual.md).
 - New install → [the installation guide](./installation.md).
-- Something is broken → the troubleshooting guide.
+- Something is broken → [the troubleshooting guide](./troubleshooting.md).
 - Customer corporate-SSO setup → [the customer authorisation hook guide](./security/customer-authorisation-hook.md).
 - Per-provider LLM matrix → the supported-LLM matrix.

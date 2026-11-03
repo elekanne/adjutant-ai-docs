@@ -1,10 +1,10 @@
 ---
-sidebar_position: 17
+sidebar_position: 18
 ---
 
 # Auditing — what Adjutant AI logs, and how to configure real audit logging
 
-**App version:** 2.7.5
+**App version:** 2.7.6
 **Last updated:** 2026-09-22
 **Audience:** Splunk admins provisioning audit logging, and the auditors who read it.
 
@@ -29,7 +29,7 @@ This document covers (a) what is logged **today**, and (b) the **indexes you mus
 |---|---|---|---|
 | **Token & cost usage** | metrics index (macro `ai_assistant_metrics_index`, default `main`), `sourcetype=ai_assistant_usage` | operator-set | Fields: `ai_user`, `ai_model`, `ai_provider`, `ai_org`, `ai_bu`, `ai_llm_name`, `ai_app`, and `run_id` / `stage` when the call belongs to a run. **No prompt/answer content, no name of the governed agent that ran, no consent.** Surfaced in the **Tokens & Costs** tab. |
 | **Conversation history** | `itmip_user_history` (KVStore) | user-deletable | Per-user: question text, agent name, the LLM's reasoning, attachment names, artifacts. **The History tab is per-user: an admin cannot read another user's history through the app.** Writes are mirrored to `itmip_changes`. |
-| **KVStore changelog** | `itmip_changes` index, `sourcetype=itmip:kvstore:change` | **60 days** | Every create/update/delete on tracked collections (agents, tools, MCP, configs, orgs, history, …) with `before`/`after`. Built for **KVStore restore**, not legal hold. |
+| **KVStore changelog** | the change-log index (`itmip_changes` unless your admin chose another), `sourcetype=itmip:kvstore:change` | as long as that index keeps data (~60 days suggested) | Every create/update/delete on tracked collections (agents, tools, MCP, configs, orgs, history, …) with `before`/`after`. For audit; restore uses the snapshots only. Not a legal hold. |
 | **Daily KVStore snapshots** | `itmip_snapshots` index | 24 months | Point-in-time backups. |
 | **Custom / MCP tool calls** | `itmip_llm_custom_tool_calls` (KVStore) | — | `tool_name`, `user`, `status`, `duration`, args **hash**. **Built-in tools are not** individually logged. |
 | **Agent / skill authoring** | `itmip_authoring_changes` (KVStore) | none | create/update/promote/delete, by_user, by_role. |
@@ -55,7 +55,7 @@ A **per-Org audit index** receiving structured events (`sourcetype=itmip:ai:audi
 
 ## 4. Indexes you must provision (per Org)
 
-**Adjutant AI never creates indexes.** You provision the index, then enter its name in the Org config (**Orgs & BUs → edit Org → Audit index**). The index name is **mandatory for every new Org**; **DFLT is not auto-configured** — until you set it, DFLT does no real audit logging.
+**Adjutant AI never creates indexes.** You provision the index, then enter its name in the Org config (**Orgs & BUs → edit Org → Audit index**). The index name is **mandatory for every new Org**; **DFLT is not auto-configured** — until you set it, DFLT does no real audit logging, and a banner on the Orgs & BUs page and the Audit tab says so, whichever Org is selected.
 
 ### 4.1 On-prem (Splunk Enterprise)
 Use an **internal** (underscore-prefixed) index per Org so it is excluded from default search:
@@ -116,6 +116,13 @@ currently give a non-admin the tab.
 Until it is, give your auditor the Splunk role from §5.1 and let them query the
 audit index directly with SPL. They will see exactly the data their role's index
 permissions allow, which is the same boundary the tab would enforce.
+
+From 2.7.6 the Audit tab shows one row per request. Every model call the request
+made through the Splunk proxy is counted in its **Model calls** column. Model
+calls recorded before 2.7.6 were not linked to their request: they are listed
+below the requests, under *Not linked to a request (before 2.7.6)*, one row per
+call, as they were written. Audit records are never edited. An unattended agent
+run's model calls are one row, labelled **Agent run**.
 
 ---
 
