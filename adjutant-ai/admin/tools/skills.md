@@ -4,7 +4,7 @@ sidebar_position: 9
 
 # Skills
 
-**App version:** 2.7.6
+**App version:** 2.8.0
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins who decide what rules shape the assistant's work, and who edit
 skills or agent templates.
@@ -79,8 +79,8 @@ The app ships **52 skills**.
 | [spl-review-correctness](#spl-review-correctness) | Silent failure modes, anti-patterns and severity | search | Operational | 1 |
 | [spl-review-rewrites](#spl-review-rewrites) | What to write instead | search | Operational | 1 |
 | [spl-review-evidence](#spl-review-evidence) | Proving a rewrite is equivalent | search | Operational | 1 |
-| [spl-perf-priorities](#spl-perf-priorities) | SPL performance priorities | search | Operational | 38 |
-| [spl-validation-loop](#spl-validation-loop) | SPL validation + self-correct loop | search | Operational | 39 |
+| [spl-perf-priorities](#spl-perf-priorities) | SPL performance priorities | search | Operational | 39 |
+| [spl-validation-loop](#spl-validation-loop) | SPL validation + self-correct loop | search | Operational | 40 |
 | [dashboard-xml-discipline](#dashboard-xml-discipline) | Simple XML dashboard discipline | dashboards | Operational | 1 |
 | [dashboard-xml-validation-loop](#dashboard-xml-validation-loop) | Simple XML dashboard validation + render-check loop | dashboards | Operational | 2 |
 | [dashboard-proof-required](#dashboard-proof-required) | Every artifact implies a proof dashboard | dashboards | Operational | 16 |
@@ -89,17 +89,17 @@ The app ships **52 skills**.
 | [ml-aiworkbench-naming-and-share](#ml-aiworkbench-naming-and-share) | MLTK aiworkbench naming + global share handler | ai-toolkit | Operational | 10 |
 | [ml-data-readiness-precheck](#ml-data-readiness-precheck) | MLTK data-readiness pre-check | ai-toolkit | Operational | 7 |
 | [ml-self-correct-budget](#ml-self-correct-budget) | MLTK self-correct loop (max 3 attempts per object) | ai-toolkit | Operational | 9 |
-| [feed-health-verdict](#feed-health-verdict) | TrackMe feed-health pre-flight + explicit verdict | data-platform | Operational | 41 |
+| [feed-health-verdict](#feed-health-verdict) | TrackMe feed-health pre-flight + explicit verdict | data-platform | Operational | 43 |
 | [metric-vs-event-index-aware](#metric-vs-event-index-aware) | Metric vs event index awareness | search | Operational | 10 |
-| [read-only-by-default-soc](#read-only-by-default-soc) | Read-only by default for SOC / SecOps work | security-soc | Operational | 11 |
+| [read-only-by-default-soc](#read-only-by-default-soc) | Read-only by default for SOC / SecOps work | security-soc | Operational | 12 |
 | [read-only-by-default-itops](#read-only-by-default-itops) | Read-only by default for ITSI work | service-management | Operational | 9 |
-| [data-vs-service-distinction](#data-vs-service-distinction) | Data broken vs service broken — the two-verdict rule | service-management, data-platform | Operational | 11 |
-| [naming-collision-handling](#naming-collision-handling) | Knowledge object name-collision handling | knowledge-objects | Operational | 20 |
+| [data-vs-service-distinction](#data-vs-service-distinction) | Data broken vs service broken — the two-verdict rule | service-management, data-platform | Operational | 12 |
+| [naming-collision-handling](#naming-collision-handling) | Knowledge object name-collision handling | knowledge-objects | Operational | 21 |
 | [template-authoring-discipline](#template-authoring-discipline) | Agent authoring discipline | general, authoring | Operational | 2 |
 | [prompt-injection-defense-on-authored-content](#prompt-injection-defense-on-authored-content) | Defense against prompt injection in authored content | general, authoring, security | Operational | 2 |
 | [consult-security-knowledge-first](#consult-security-knowledge-first) | Consult the knowledge layer for security-flavoured tasks | security, knowledge, general | Operational | 20 |
 | [cdtsm-discipline](#cdtsm-discipline) | Cisco Deep Time Series Model (CDTSM) discipline | ai-toolkit | Operational | 3 |
-| [hunt-evidence-honesty](#hunt-evidence-honesty) | Hunt evidence honesty — zero-evidence and detection-tile colour rules | security-soc | Operational | 8 |
+| [hunt-evidence-honesty](#hunt-evidence-honesty) | Hunt evidence honesty — zero-evidence and detection-tile colour rules | security-soc | Operational | 10 |
 | [demo-dataset-time-reanchor](#demo-dataset-time-reanchor) | Demo dataset time re-anchoring — map relative windows onto a fixed dataset's active period | search | Operational | 1 |
 | [conf-package-discipline](#conf-package-discipline) | Deployment-ready multi-app config package generation (4-app layout) | data-platform | Operational | 1 |
 | [data-onboarding-readiness](#data-onboarding-readiness) | Onboarding-correctness preflight — is the data actually parsed right? | data-platform | Operational | 8 |
@@ -113,7 +113,7 @@ The app ships **52 skills**.
 | [servicenow-tisc-enrichment](#servicenow-tisc-enrichment) | ServiceNow TISC threat-intel enrichment (detect-and-prefer) | servicenow, security-soc | Operational | 0 |
 | [kpi-data-lineage](#kpi-data-lineage) | KPI data lineage — resolve the feed behind every KPI before trusting it | service-management, data-platform | Operational | 1 |
 | [monitoring-self-health](#monitoring-self-health) | Monitoring self-health — is the KPI even being computed? | service-management, data-platform | Operational | 1 |
-| [rca-probable-cause-language](#rca-probable-cause-language) | RCA language discipline — probable cause, evidence strength, honest uncertainty | service-management | Operational | 1 |
+| [rca-probable-cause-language](#rca-probable-cause-language) | RCA language discipline — probable cause, evidence strength, honest uncertainty | service-management | Operational | 2 |
 | [fraud-entity-resolution](#fraud-entity-resolution) | Resolving fraud entities before anything else | security-soc | Operational | 7 |
 | [dashboard-ir-authoring](#dashboard-ir-authoring) | Dashboards as an intent, not as markup | dashboards | Operational | 25 |
 | [fraud-dashboard-structure](#fraud-dashboard-structure) | Fraud dashboards — fixed structure, honest panels | security-soc, dashboards | Operational | 4 |
@@ -143,7 +143,7 @@ Sets the baseline output rules: plain English with markdown structure, SPL, XML,
 - **Title in the app:** General output style rules
 - **Category:** general. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** every agent template except General and Default (88 of 90)
+- **Agent templates:** every agent template except General and Default (91 of 93)
 - **Tools it steers:** `splunk_list_sourcetypes`, `splunk_describe_sourcetype`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -223,7 +223,7 @@ Gives the assistant a fixed order of performance priorities when it writes or re
 - **Title in the app:** SPL performance priorities
 - **Category:** search. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 38: Build a SPL search; Improve an existing SPL; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Behavioral Profile Builder
+- **Agent templates:** 39: Build a SPL search; Improve an existing SPL; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; MITRE ATT&CK: turn an ESCU detection into a search for your data; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Behavioral Profile Builder
 - **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -239,7 +239,7 @@ Makes the assistant validate every search against the user's environment before 
 - **Title in the app:** SPL validation + self-correct loop
 - **Category:** search. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 39: Build a SPL search; Improve an existing SPL; Build / improve an alert; Build / improve a field extraction; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Fraud Ring Mapper; Behavioral Profile Builder; Fraud Command Center
+- **Agent templates:** 40: Build a SPL search; Improve an existing SPL; Build / improve an alert; Build / improve a field extraction; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; MITRE ATT&CK: turn an ESCU detection into a search for your data; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Fraud Ring Mapper; Behavioral Profile Builder; Fraud Command Center
 - **Tools it steers:** `splunk_run_search`, `splunk_list_indexes`, `splunk_get_lookup_sample`, `splunk_create_saved_search`, `splunk_create_alert`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts)
@@ -383,7 +383,7 @@ Makes the assistant check TrackMe feed health with `trackme_health_for_indexes`,
 - **Title in the app:** TrackMe feed-health pre-flight + explicit verdict
 - **Category:** data-platform. **Status:** Operational.
 - **Needs:** trackme
-- **Agent templates:** 41: Build / improve an alert; Data onboarding helper; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; ITSI — Automatic Root Cause Analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder; Fraud Command Center
+- **Agent templates:** 43: Build / improve an alert; Data onboarding helper; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; Change Forensics: what changed before it broke; ITSI — Automatic Root Cause Analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder; Fraud Command Center
 - **Tools it steers:** `trackme_health_for_indexes`, `trackme_list_acks`, `trackme_list_maintenance`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -415,7 +415,7 @@ Keeps SOC work read-only unless the user explicitly confirms a change: `es_updat
 - **Title in the app:** Read-only by default for SOC / SecOps work
 - **Category:** security-soc. **Status:** Operational.
 - **Needs:** SplunkEnterpriseSecuritySuite
-- **Agent templates:** 11: ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; TrackMe — ES detection data-readiness check; ATT&CK Tactic Hunt — Technique Coverage Dashboard
+- **Agent templates:** 12: ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; TrackMe — ES detection data-readiness check; ATT&CK Tactic Hunt — Technique Coverage Dashboard
 - **Tools it steers:** `es_update_notable`, `es_add_investigation_note`, `es_asset_lookup`, `es_list_adaptive_responses`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [records in other apps](./knowledge-layer.md#records-in-other-apps)
@@ -447,7 +447,7 @@ Makes the assistant decide whether a red state is data-driven (the feed is late,
 - **Title in the app:** Data broken vs service broken — the two-verdict rule
 - **Category:** service-management, data-platform. **Status:** Operational.
 - **Needs:** trackme
-- **Agent templates:** 11: Investigation; ITSI — Automatic Root Cause Analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — Event-count anomaly deep dive
+- **Agent templates:** 12: Investigation; Change Forensics: what changed before it broke; ITSI — Automatic Root Cause Analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — Event-count anomaly deep dive
 - **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -463,7 +463,7 @@ Makes the assistant check whether a name is already taken before saving any name
 - **Title in the app:** Knowledge object name-collision handling
 - **Category:** knowledge-objects. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 20: Build a SPL search; Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Create your own agent
+- **Agent templates:** 21: Build a SPL search; Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; MITRE ATT&CK: turn an ESCU detection into a search for your data; Create your own agent
 - **Tools it steers:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_get_dashboard_studio_json`, `splunk_list_ml_models`, `splunk_list_lookups`, `splunk_update_dashboard_xml`, `splunk_update_saved_search`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards)
@@ -543,7 +543,7 @@ Stops hunt and coverage dashboards from showing a zero as good news: a tile with
 - **Title in the app:** Hunt evidence honesty — zero-evidence and detection-tile colour rules
 - **Category:** security-soc. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 8: ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder; Fraud Command Center
+- **Agent templates:** 10: MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder; Fraud Command Center
 - **Tools it steers:** `splunk_run_search`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -767,7 +767,7 @@ Pins the vocabulary for root-cause findings: "probable cause" by default, "root 
 - **Title in the app:** RCA language discipline — probable cause, evidence strength, honest uncertainty
 - **Category:** service-management. **Status:** Operational.
 - **Needs:** SA-ITOA
-- **Agent templates:** 1: ITSI — Automatic Root Cause Analysis
+- **Agent templates:** 2: Change Forensics: what changed before it broke; ITSI — Automatic Root Cause Analysis
 - **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none

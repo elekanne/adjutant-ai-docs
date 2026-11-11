@@ -1,0 +1,27 @@
+{
+  "product": "adjutant-ai",
+  "syncedAt": "2026-11-03T10:32:11.797Z",
+  "files": [
+    "admin/admin-manual.md",
+    "admin/img/prompt-assembly.svg",
+    "admin/installation.md",
+    "admin/integrations/cdtsm-forecasting.md",
+    "admin/integrations/servicenow.md",
+    "admin/llms/llm-model-catalog.md",
+    "admin/llms/llm-reliability.md",
+    "admin/release-notes.md",
+    "admin/security/auditing.md",
+    "admin/security/customer-authorisation-hook.md",
+    "admin/stateless.md",
+    "admin/tools/custom-tools-authoring.md",
+    "admin/tools/knowledge-layer.md",
+    "admin/tools/mcp-and-custom-tools.md",
+    "admin/tools/mcp-oauth.md",
+    "admin/tools/mcp-server.md",
+    "admin/tools/skills.md",
+    "admin/tools/tool-catalogue.md",
+    "admin/tools/tools-and-playbooks.md",
+    "admin/troubleshooting.md",
+    "user/user-manual.md"
+  ]
+}

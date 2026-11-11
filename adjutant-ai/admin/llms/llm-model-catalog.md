@@ -4,13 +4,13 @@ sidebar_position: 5
 
 # LLM Models & Cost Catalogue
 
-**App version:** 2.7.6
-**Last updated:** 2026-10-28
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Status:** definitive. This is the reference for *which LLMs Adjutant AI can use*,
 what they cost, how one gets chosen, and how to add one the app has never heard of.
 
 > **Read §3.0 and §12 before you rely on a listed price.** Prices are list prices from the
-> LiteLLM community list: the shipped pack carries a snapshot of 2026-10-28, and
+> LiteLLM community list: the shipped pack carries a snapshot of 2026-11-03, and
 > **Refresh prices** in the Models tab fetches the current list. They can differ from what
 > your provider invoices.
 
@@ -133,9 +133,11 @@ desktop at all, and the key would have to travel to the browser to even try.
 
 ## 3. The shipped model catalogue
 
-31 rows, all `scope = global`. Rows the LiteLLM snapshot of 2026-10-28 prices carry
-`price_source = litellm_snapshot` and that date; the Groq rows and `gemini-2.0-flash`, which
-the list no longer prices, keep their `shipped_pack` price of 2026-06-27.
+62 rows, all `scope = global`: the current models each provider offers, and the older, deprecated
+and retired ones kept with their status so an upgrade learns of it. Rows the LiteLLM snapshot of
+2026-11-03 prices carry `price_source = litellm_snapshot` and that date; the OpenRouter rows carry
+OpenRouter's own list prices of that day; rows the list no longer prices keep their earlier price
+and its date. 16 rows carry long-prompt prices from the same snapshot (§3.0.1).
 `mixtral-8x7b-32768` is retired (Groq no longer lists it) and hidden from the pickers.
 
 ### 3.0 Where the prices come from
@@ -160,8 +162,18 @@ your provider invoices.
 - **Dated ids.** A model id with a release date (`claude-haiku-4-5-20251001`,
   `gpt-4o-mini-2024-07-18`) that has no price of its own uses the price of its alias
   (`claude-haiku-4-5`), shown as inherited: "$1/$5 per MTok, from claude-haiku-4-5".
-- **Tiered prices are not modelled.** Where a provider charges more above a context size
-  (for example `gpt-5.4` above 272K tokens, Gemini 2.5 Pro above 200K), the lower tier is used.
+- **Long-prompt prices.** Some models charge more when a request's prompt is longer than a set
+  size (§3.0.1). Each model call is priced on its own prompt (input plus cache read plus cache
+  write tokens): a call whose prompt is longer than the threshold pays the long-prompt price for
+  the whole call, and the other calls of the same request keep the normal price. A rate the list
+  gives no long-prompt price for (for example `gpt-5.4`'s cache write) stays the normal one.
+  Refresh prices updates the long-prompt prices with the others, and removes one the list no
+  longer gives. Model pickers and the Models tab show such a model's price as "from $x". Only the
+  standard prices are used; the list's batch, flex and priority prices are not.
+- **A price you set is flat.** Set price applies one price at every prompt length; the list's
+  long-prompt prices are not used for that model, and the dialog says so.
+- **After an upgrade.** An install that refreshed its prices after 3 November 2026 keeps those
+  prices, and gets the long-prompt prices at its next refresh.
 - **Offline and air-gapped installs** keep the shipped pack. To fetch from an internal mirror,
   set `source_url` in `[model_prices]` of `itmip_ai_workbench.conf` (https; plain http only with
   `allow_http = true`), with `proxy_url`, `proxy_credential_ref` and `tls_ca_pem_ref` when the
@@ -171,44 +183,76 @@ your provider invoices.
 **All prices are USD per 1,000,000 tokens.** A non-USD row is rejected at write
 time — the seed loader skips it, and the override endpoint refuses it.
 
+### 3.0.1 Long-prompt prices
+
+The price that applies to a model call whose prompt is longer than **Above** tokens, USD per
+1,000,000 tokens; "base" means the normal price of §3.1–§3.8 applies to that rate.
+
+| Provider | Model | Above | In | Out | Cache read | Cache write |
+|---|---|--:|--:|--:|--:|--:|
+| anthropic | `claude-haiku-5-5` | 100K | 0.5 | 2.5 | 0.05 | 0.625 |
+| bedrock | `anthropic.claude-haiku-5-5` | 100K | 0.5 | 2.5 | 0.05 | 0.625 |
+| openai | `gpt-6-astra` | 272K | 20 | 75 | 2 | 25 |
+| openai | `gpt-6.1-sol` | 272K | 4 | 15 | 0.2 | 5 |
+| openai | `gpt-6.1-terra` | 272K | 2 | 7.5 | 0.1 | 2.5 |
+| openai | `gpt-6-luna` | 272K | 0.2 | 0.75 | 0.02 | 0.25 |
+| openai | `gpt-5.4` | 272K | 5 | 22.5 | 0.5 | base |
+| azure_openai | `gpt-6-astra` | 272K | 20 | 75 | 2 | 25 |
+| azure_openai | `gpt-6.1-sol` | 272K | 4 | 15 | 0.2 | 5 |
+| azure_openai | `gpt-6.1-terra` | 272K | 2 | 7.5 | 0.1 | 2.5 |
+| azure_openai | `gpt-6-luna` | 272K | 0.2 | 0.75 | 0.02 | 0.25 |
+| azure_openai | `gpt-5.6-sol` | 272K | 8 | 30 | 0.8 | 10 |
+| azure_openai | `gpt-5.6-terra` | 272K | 4 | 18 | 0.4 | 5 |
+| azure_openai | `gpt-5.6-luna` | 272K | 0.4 | 1.8 | 0.04 | 0.5 |
+| azure_openai | `gpt-5.4` | 272K | 5 | 22.5 | 0.5 | base |
+| gemini | `gemini-2.5-pro` | 200K | 2.5 | 15 | 0.25 | base |
+
 ### 3.1 Anthropic
 
-The only provider whose rows carry real context and output limits (1M context on
-the 4.x line; 128K output on Opus/Fable, 64K on Sonnet/Haiku) and full capability
-flags (`tools`, `vision`, `prompt_cache`, `reasoning`).
+The only provider whose rows carry full capability flags (`tools`, `vision`, `prompt_cache`,
+`reasoning`). Context and output limits come from the price list (1M context and 128K output on
+the 5.5 line and Fable 5.1). Claude Haiku 5.5 costs five times as much for a prompt longer than
+100K tokens (§3.0.1).
 
 | Model | Display | In | Out | Cache read | Speed | Classes |
 |---|---|--:|--:|--:|---|---|
-| `claude-fable-5` | Claude Fable 5 | 10 | 50 | 1.0 | slow | premium, reasoning, large_context |
-| `claude-opus-4-8` | Claude Opus 4.8 | 5 | 25 | 0.5 | slow | premium, reasoning, large_context |
-| `claude-opus-4-7` | Claude Opus 4.7 | 5 | 25 | 0.5 | slow | premium, reasoning, large_context |
-| **`claude-sonnet-4-6`** | Claude Sonnet 4.6 | 3 | 15 | 0.3 | balanced | balanced, **safe_default**, large_context |
-| `claude-haiku-4-5` | Claude Haiku 4.5 | 1 | 5 | 0.1 | fast | cheap |
+| `claude-fable-5-1` | Claude Fable 5.1 | 10 | 50 | 0.25 | slow | premium, reasoning, large_context |
+| `claude-opus-5-5` | Claude Opus 5.5 | 4 | 20 | 0.2 | slow | premium, reasoning, large_context |
+| **`claude-sonnet-5-5`** | Claude Sonnet 5.5 | 2 | 10 | 0.1 | balanced | balanced, **safe_default**, large_context |
+| `claude-haiku-5-5` | Claude Haiku 5.5 | 0.1 | 0.5 | 0.01 | fast | cheap, large_context |
 
-`claude-sonnet-4-6` is the app's floor in every sense: the bootstrap config, the
+**Older, still served:** `claude-fable-5`, `claude-opus-4-8`, `claude-opus-4-7`, `claude-sonnet-4-6`, `claude-haiku-4-5`. Kept and priced for the connections that use them; the shipped defaults are the models above.
+
+`claude-sonnet-5-5` is the app's floor in every sense: the bootstrap config, the
 Anthropic default, and the hard-coded last rung of the resolution ladder.
 
 ### 3.2 OpenAI
 
 | Model | In | Out | Cache read | Speed | Classes |
 |---|--:|--:|--:|---|---|
-| `gpt-4o-mini` | 0.15 | 0.6 | 0.075 | fast | cheap |
-| `gpt-4o` | 2.5 | 10 | 1.25 | balanced | balanced, vision |
-| `gpt-4.1` | 2 | 8 | 0.5 | balanced | balanced, large_context |
-| `gpt-4.1-mini` | 0.4 | 1.6 | 0.1 | fast | cheap |
-| `gpt-5.4` | 2.5 | 15 | 0.25 | balanced | premium, reasoning |
-| `gpt-5.4-mini` | 0.75 | 4.5 | 0.075 | fast | cheap, reasoning |
+| `gpt-6-astra` | 10 | 50 | 1 | slow | premium, reasoning, large_context |
+| `gpt-6.1-sol` | 2 | 10 | 0.1 | balanced | balanced, reasoning, large_context |
+| `gpt-6.1-terra` | 1 | 5 | 0.05 | fast | balanced, large_context |
+| `gpt-6-luna` | 0.1 | 0.5 | 0.01 | fast | cheap, large_context |
 
-Both GPT-5.4 rows trigger the reasoning-parameter rule in §7.
+**Older, still served:** `gpt-5.4`, `gpt-5.4-mini`. Kept and priced for the connections that use them; the shipped defaults are the models above.
+
+**Deprecated by the provider:** `gpt-4o-mini` (retires 2027-01-14; replacement `gpt-6-luna`), `gpt-4o` (retires 2027-01-14; replacement `gpt-6-luna`), `gpt-4.1` (retires 2027-01-14; replacement `gpt-6-luna`), `gpt-4.1-mini` (retires 2027-01-14; replacement `gpt-6-luna`).
+
+Every GPT-5 and later model, these included, takes the reasoning-parameter rule in §7.
 
 ### 3.3 Azure OpenAI
 
 | Model | In | Out | Cache read | Speed | Classes |
 |---|--:|--:|--:|---|---|
-| `gpt-4o-mini` | 0.15 | 0.6 | 0.075 | fast | cheap |
-| `gpt-4o` | 2.5 | 10 | 1.25 | balanced | balanced, vision |
-| `gpt-5.4` | 2.5 | 15 | 0.25 | balanced | premium, reasoning |
-| `gpt-5.4-mini` | 0.75 | 4.5 | 0.075 | fast | cheap, reasoning |
+| `gpt-6-astra` | 10 | 50 | 1 | slow | premium, reasoning, large_context |
+| `gpt-6.1-sol` | 2 | 10 | 0.1 | balanced | balanced, reasoning, large_context |
+| `gpt-6.1-terra` | 1 | 5 | 0.05 | fast | balanced, large_context |
+| `gpt-6-luna` | 0.1 | 0.5 | 0.01 | fast | cheap, large_context |
+
+**Older, still served:** `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, `gpt-5.4`, `gpt-5.4-mini`. Kept and priced for the connections that use them; the shipped defaults are the models above.
+
+**Deprecated by the provider:** `gpt-4o-mini` (retires 2027-04-14), `gpt-4o` (retires 2027-01-14; replacement `gpt-5.1`).
 
 > **The `model` field must equal YOUR deployment name**, not the SKU. Azure puts
 > the deployment in the URL and leaves the model field empty on the wire, which
@@ -225,10 +269,17 @@ returns a 404 that looks like an auth fault.
 
 | Model | In | Out | Speed | Classes |
 |---|--:|--:|---|---|
-| `gemini-2.0-flash` | 0.075 | 0.3 | fast | cheap, large_context |
-| `gemini-2.5-pro` | 1.25 | 10 | balanced | premium, reasoning |
+| `gemini-3.8-flash` | 0.75 | 3.75 | fast | balanced, large_context |
+| `gemini-3.5-flash-lite` | 0.3 | 2.5 | fast | cheap, large_context |
 
-`gemini-2.0-flash` is no longer on Google's pricing page; its row keeps the 2026-06-27 price.
+**Older, still served:** `gemini-3.6-flash`, `gemini-3.1-flash-lite`. Kept and priced for the connections that use them; the shipped defaults are the models above.
+
+**Deprecated by the provider:** `gemini-2.5-pro` (retires 2026-12-01; replacement `gemini-3.8-flash`).
+
+**Retired:** `gemini-2.0-flash` (retired 2026-06-01; replacement `gemini-3.6-flash`). Hidden from every model list.
+
+Google shut `gemini-2.0-flash` down on 1 June 2026. Google names `gemini-3.6-flash` as its
+successor; a connection on it is switched to `gemini-3.8-flash`, the newest Flash, at the same price.
 
 Carries a **free-tier caveat** shown under the provider picker: free-tier keys can
 return zero quota, which presents as a broken connection rather than a billing
@@ -238,12 +289,15 @@ limit.
 
 | Model | In | Out | Speed | Classes |
 |---|--:|--:|---|---|
-| `llama-3.3-70b-versatile` | 0.59 | 0.79 | fast | balanced |
-| `llama-3.1-8b-instant` | 0.05 | 0.08 | fast | cheap |
-| `mixtral-8x7b-32768` | retired | | | |
+| `openai/gpt-oss-120b` | 0.15 | 0.6 | fast | balanced |
+| `openai/gpt-oss-20b` | 0.075 | 0.3 | fast | cheap |
 
-Groq publishes no public price for these two models; their rows keep the 2026-06-27 price
-with that date. Also carries a free-tier caveat: **Groq's free tier is 12K tokens/minute, smaller
+**Deprecated by the provider:** `llama-3.3-70b-versatile` (retired 2026-08-16; for some accounts or regions; replacement `openai/gpt-oss-120b`), `llama-3.1-8b-instant` (retired 2026-08-16; for some accounts or regions; replacement `openai/gpt-oss-20b`).
+
+**Retired:** `mixtral-8x7b-32768`. Hidden from every model list.
+
+The two GPT-OSS rows are priced from the LiteLLM list. Groq retired the two Llama rows for free and
+developer accounts on 16 August 2026; enterprise contracts keep them. Also carries a free-tier caveat: **Groq's free tier is 12K tokens/minute, smaller
 than a single typical Adjutant request.** A free Groq key will look broken under
 normal use. This is a rate limit, not a fault.
 
@@ -251,11 +305,17 @@ normal use. This is a rate limit, not a fault.
 
 | Model | In | Out | Speed | Classes |
 |---|--:|--:|---|---|
-| `anthropic.claude-3-5-sonnet-20241022-v2:0` | 3 | 15 | balanced | balanced |
-| `anthropic.claude-3-5-haiku-20241022-v1:0` | 0.8 | 4 | fast | cheap |
-| `meta.llama3-70b-instruct-v1:0` | 2.65 | 3.5 | balanced | balanced |
+| `anthropic.claude-opus-5-5` | 4 | 20 | slow | premium, reasoning |
+| `anthropic.claude-sonnet-5-5` | 2 | 10 | balanced | balanced |
+| `anthropic.claude-haiku-5-5` | 0.1 | 0.5 | fast | cheap |
 
-Same Claude models, AWS-billed, inside your AWS account and region. Signed with
+**Deprecated by the provider:** `anthropic.claude-3-5-sonnet-20241022-v2:0` (retires 2026-11-13; for some accounts or regions), `meta.llama3-70b-instruct-v1:0` (retires 2027-03-30; for some accounts or regions).
+
+**Retired:** `anthropic.claude-3-5-haiku-20241022-v1:0` (retired 2026-06-19; for some accounts or regions). Hidden from every model list.
+
+Same Claude models, AWS-billed, inside your AWS account and region, called through the region's
+inference profile (the wizard finds the right one). Bedrock's own prices are not on AWS's page as
+per-token figures; the rows carry the LiteLLM list's. Signed with
 SigV4; credentials come
 from the standard ladder (task role → env → IMDS → static keys). Bedrock is
 **proxy-only** — there is no browser-direct path.
@@ -264,10 +324,14 @@ from the standard ladder (task role → env → IMDS → static keys). Bedrock i
 
 | Model | In | Out | Speed | Classes |
 |---|--:|--:|---|---|
+| `anthropic/claude-sonnet-5.5` | 2 | 10 | balanced | balanced |
+| `openai/gpt-6-luna` | 0.1 | 0.5 | fast | cheap |
+| `google/gemini-3.8-flash` | 0.825 | 4.125 | fast | cheap |
 | `openrouter/auto` | 1 | 3 | balanced | balanced |
-| `anthropic/claude-3.5-sonnet` | 3 | 15 | balanced | balanced |
-| `openai/gpt-4o-mini` | 0.15 | 0.6 | fast | cheap |
-| `google/gemini-2.0-flash` | 0.075 | 0.3 | fast | cheap |
+
+**Deprecated by the provider:** `openai/gpt-4o-mini`.
+
+**Retired:** `anthropic/claude-3.5-sonnet` (retired 2026-11-03), `google/gemini-2.0-flash` (retired 2026-11-03). Hidden from every model list.
 
 `openrouter/auto` routes to whichever provider OpenRouter thinks fits the prompt,
 so **its price is variable** and the seeded 1/3 is an average, not a rate.
@@ -278,14 +342,44 @@ OpenRouter is also the **only provider whose discovery returns real prices**
 
 | Model | In | Out | Speed | Classes |
 |---|--:|--:|---|---|
-| `llama3.1:8b` | 0 | 0 | fast | local, private, cheap |
-| `llama3.1:70b` | 0 | 0 | slow | local, private |
-| `mistral-nemo` | 0 | 0 | fast | local, private |
-| `qwen2.5:14b` | 0 | 0 | balanced | local, private |
+| `gemma4:e4b` | 0 | 0 | fast | local, private, cheap |
+| `ministral-3:14b` | 0 | 0 | fast | local, private |
+| `qwen3.8:27b` | 0 | 0 | balanced | local, private |
+| `llama4:16x17b` | 0 | 0 | slow | local, private |
 
-Zero-cost because you already own the hardware. `llama3.1:8b` runs on a laptop
-GPU; `llama3.1:70b` needs a real one. This is the path for an environment where
+**Older, still served:** `llama3.1:8b`, `llama3.1:70b`, `mistral-nemo`, `qwen2.5:14b`.
+
+Zero-cost because you already own the hardware. `gemma4:e4b` runs on a laptop
+GPU; `llama4:16x17b` (67 GB) needs a real one. All four call tools. This is the path for an environment where
 prompt content may not leave the building.
+
+### 3.9 Model families and retired models
+
+**A connection can follow a family.** On Anthropic (Opus, Sonnet, Haiku, Fable), OpenAI (Astra, Sol,
+Terra, Luna) and Gemini (Flash, Flash-Lite), a connection can name a family, for example "Claude
+Sonnet (latest)", instead of a version. It then uses the newest version of that family the
+catalogue holds and prices, and moves when a newer one arrives. A version you pick yourself stays
+pinned. Azure deployments, Bedrock, Groq, OpenRouter, Ollama and OpenAI-compatible endpoints have no
+families. On upgrade to 2.8.0, a connection on a model of a family moves to that family's newest
+version. Older names join their line: a dated Anthropic version (`claude-haiku-4-5-20251001`) is its
+family; for OpenAI, `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-4.1-nano` and `gpt-5.x-mini` join Luna
+(OpenAI's named replacement for them), and `gpt-4o`, `gpt-4.1` and `gpt-5.x` join Sol, the same price
+class. The o-series (`o3`, `o4`) is its own line; the release ships no member, so such a connection
+moves only once discovery finds and prices a newer one.
+
+**A retired model is switched.** When a provider retires a connection's model, Adjutant AI moves the
+connection to the model's family (newest version) or to the replacement the provider names, as soon
+as that model is priced. A retirement the provider applies to some accounts or regions only is
+switched when model discovery confirms this account lost the model. An Azure deployment is never
+switched, because its name says nothing about the model behind it; you are told to update the
+deployment in Azure.
+
+**You are told.** Every move is written to the connection (`model_switched_from`,
+`model_switched_at`, `model_switch_reason`, and `updated_at`, its last-changed time), recorded in
+the change log and the governance events,
+and listed in one Splunk system message: the connection, the old and new model, and the new price.
+A connection that cannot be moved (no named replacement, or a family with no priced version) is
+named in a second message.
 
 ---
 
@@ -325,7 +419,7 @@ is visible:
 | 2 | `balanced_cheapest` | Cheapest active row classed `balanced` **whose `price_status` is `known`**. |
 | 3 | `active_cheapest` | Cheapest active row **whose `price_status` is `known`**. |
 | 4 | `active_any` | Any active row at all — the first rung an **unpriced** row can reach. |
-| 5 | `shipped_floor` | `claude-sonnet-4-6`, hard-coded. |
+| 5 | `shipped_floor` | `claude-sonnet-5-5`, hard-coded. |
 
 > The `price_status = known` filter on rungs 2 and 3 is real and is
 > **not in the function's own docstring**. It matters: a model you registered by
@@ -370,7 +464,7 @@ not available, with *"An administrator has not made &lt;model&gt; available in t
 | Rule | Effect |
 |---|---|
 | A configuration's own model | Always available, and its switch is locked on: a user never faces an empty picker for their configuration. |
-| An administrator's choice | Decides for every other model, including switching a provider's recommended model off. Every change is audited (`console_model_availability`). |
+| An administrator's choice | Decides for every other model, including switching a provider's recommended model off. Every change is audited (`console_model_availability`) when the Org has an audit index; see AUDITING §4. |
 | No choice made | On for the provider's recommended model, off for every other model. This is the starting state after an upgrade, and the state of every model a discovery run finds later. |
 | Unattended runs | Not affected: the agent runner uses its configuration's model. |
 | `browser_direct` configurations | They never reach the proxy, so the check runs **in the browser only and is not server-enforced**: the picker hides the model and the Ask is refused before it is sent. |
@@ -514,7 +608,7 @@ the cap the same way — **catalogue capability, clamped → name-pattern fallba
 
 | Adapter | Catalogue step | Fallback when the catalogue gives nothing |
 |---|---|---|
-| **Anthropic** | `catalogMaxOutputTokens(model, "anthropic")`, clamped to 16384 | regex `(opus\|sonnet\|haiku)-4` or `claude-3-7` → 16384, else 8192 |
+| **Anthropic** | `catalogMaxOutputTokens(model, "anthropic")`, clamped to 16384 | regex `(opus\|sonnet\|haiku\|fable)-[4-9]` or `claude-3-7` → 16384, else 8192 |
 | **OpenAI-compatible** | `catalogMaxOutputTokens(model)` — searched **across providers**, since one adapter serves six kinds and same-id rows share a cap — clamped to 16384 | reasoning model → 16384, else 8192 |
 | **Gemini** | `min(catalogMaxOutputTokens(…) \|\| 8192, 16384)` | 8192 |
 | **Bedrock** | `min(catalogMaxOutputTokens(…) \|\| 8192, 16384)` | 8192 |
@@ -542,8 +636,9 @@ and fallback paths never throw "streaming required".
 
 ### 7.2 The GPT-5 / o-series parameter rule
 
-**The GPT-5 family and the o-series answer HTTP 400 to `max_tokens`** and require
-`max_completion_tokens` instead — on OpenAI, Azure OpenAI and OpenRouter alike.
+**The GPT-5 family and later (GPT-6 included) and the o-series answer HTTP 400 to
+`max_tokens`** and require `max_completion_tokens` instead — on OpenAI, Azure OpenAI and OpenRouter
+alike. The name rule is `gpt-5` to `gpt-9` or `o<digit>`; `gpt-35-turbo` keeps `max_tokens`.
 
 Matched **by name**, with an Azure **deployment** name counting, because Azure
 exposes no capability flag on this surface and deployments are conventionally
@@ -768,17 +863,14 @@ idempotent and merge-not-replace:
 Verified against the code on 2026-09-22. These are real, and a few will surprise
 you.
 
-### 12.1 The Anthropic line-up predates the Claude 5 family
+### 12.1 New models between releases
 
-The newest Anthropic models in the catalogue are **Opus 4.8, Sonnet 4.6 and Fable
-5**. The current generation — Opus 5, Sonnet 5, Fable 5.1 — is **absent from the
-entire codebase**, not just the seed: no `claude-opus-5`, `claude-sonnet-5` or
-`claude-fable-5-1` string exists anywhere in the app.
-
-Nothing breaks. You can type the id into the model field and the adapter
-will send it; discovery will find it on the next sweep and add it, and the sweep's price
-refresh prices it when the LiteLLM community list lists it (§3.0). Until then it records
-tokens with the cost shown as unknown, never as 0.
+The catalogue ships the models that were current on the release date (2.8.0: Claude 5.5 and
+Fable 5.1, GPT-6 and 6.1, Gemini 3.8 Flash, GPT-OSS on Groq). A model a provider releases later is
+not in the shipped seed. On Professional and above, discovery finds it on the next sweep and the
+price refresh prices it when the LiteLLM list carries it; a connection that follows a model family
+(§3.9) then moves to it, announced. On every tier you can type the id into the model field; until it
+is priced, its tokens are recorded with the cost shown as unknown, never as 0.
 
 ### 12.2 The offline fallback still carries the 3× Opus price
 
@@ -801,7 +893,7 @@ pack.
 
 ### 12.4 One `safe_default` in the entire pack
 
-`claude-sonnet-4-6` is the only row tagged `safe_default`, though §8 advises one
+`claude-sonnet-5-5` is the only row tagged `safe_default`, though §8 advises one
 per provider. For the other eight providers the ladder therefore always falls to
 rung 2 (`balanced_cheapest`) or lower. That is a *working* outcome — the ladder
 never dead-ends — but it means an unattended run on, say, Bedrock routes by price

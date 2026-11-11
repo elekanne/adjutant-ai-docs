@@ -4,8 +4,8 @@ sidebar_position: 3
 
 # Troubleshooting — Adjutant AI
 
-**App version:** 2.7.6
-**Last updated:** 2026-10-30
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Audience:** Splunk administrators when something doesn't behave the
 way [USER_MANUAL.md](../user/user-manual.md) /
 [ADMIN_MANUAL.md](./admin-manual.md) /
@@ -138,6 +138,7 @@ without a tenant scope must not see or run agents or tools.
    app's folder name to **App patterns** (`*` catches every app,
    `itmip_*` every app starting with `itmip_`; an exact name is the
    tightest) and/or add a role the user holds to **Role patterns**.
+   Role patterns match the roles assigned to the user directly. A role the user gets through inheritance (for example a custom role that imports `power`) does not match; add the custom role itself.
 3. A user needs **both** a matching app pattern **and** a matching
    role pattern to resolve into the Org.
 4. Have the user reload the browser.
@@ -150,6 +151,37 @@ unassigned_message = Adjutant AI is restricted in this Splunk environment. Email
 ```
 
 Restart Splunk for the new text to load everywhere.
+
+### Symptom: "Adjutant AI could not read your Organisation settings"
+
+**Cause:** The app asks the server which Organisation and Business Unit
+the user is in (`/services/itmip_llm/tenant`), and it did not answer.
+This is not the unassigned state above: nothing is known about the
+user's access, so every tab is locked until it answers. The **Reason**
+line names what failed. *HTTP 404* right after Adjutant AI was
+installed or upgraded means Splunk has not been restarted since; a
+*503* means the server could not read the Organisation or Business
+Unit collections, or the user's own roles.
+
+**Fix (admin):**
+
+1. After an install or upgrade, restart Splunk.
+2. Otherwise check that the KV Store is running
+   (`| rest /services/kvstore/status`) and look for errors from
+   `itmip_llm_tenant` in `index=_internal sourcetype=splunkd`.
+3. Have the user reload the browser.
+
+### Symptom: a connection editor offers only the Default Organisation
+
+**Cause:** Known limitation. A user who is not an administrator but
+holds `adjutant_edit_connections` can edit AI connections in
+**Settings**. The Organisation and Business Unit list in that editor is
+read with the user's own session. Roles that may not read the
+Organisation and Business Unit collections (the `user` role, for one) get
+no rows there, and the editor then offers only *DFLT / Default*.
+
+**Fix (admin):** set a connection's Organisations and Business Units as
+an administrator.
 
 ---
 
@@ -206,6 +238,20 @@ If the dropdown is still empty after a reload, check the configuration's
 scope against the user: a **personal** configuration is visible to its
 owner only, and a tenant-scoped one only to users who resolve into one
 of its Orgs/BUs.
+
+### Symptom: Settings says "The AI connections could not be read."
+
+**Cause:** The browser's read of the AI connections failed, and the
+message gives the reason. Since 2.8.0 Settings says so instead of
+showing "No AI connection yet.", because the connections may well exist.
+
+- **HTTP 403:** for an administrator, the role has lost its read on the
+  connections collection (check `metadata/local.meta`). Other users see
+  **AI models available to you** instead, which needs no such read.
+- **HTTP 500 or 503, or a network error:** the KV Store did not answer.
+
+**Fix:** Reload the page. If it happens again, check the KV Store with
+`splunk show kvstore-status`, and look in `splunkd.log`.
 
 ### Symptom: Anthropic works, but OpenAI / Azure OpenAI / Groq / Gemini / Bedrock fails with a CORS error
 
@@ -645,15 +691,19 @@ tool, leave or set it to `0`.
 
 ### Symptom: new agent templates are not visible after an upgrade
 
-**Cause:** Shipped templates that are missing from the collection are
-added when an **admin** opens the app; `/services/itmip_llm/setup` and
-the startup seed only fill an **empty** collection. Templates in preview
-(the Enterprise Security, ITSI and TrackMe ones among them) are listed
-under **Agent templates in preview** and shown to administrators only.
+**Cause:** Shipped templates and skills that are missing from their
+collection are added by the startup seed, which runs when Splunk starts
+and then every 5 minutes (2.8.0; before, they were added when an
+**admin** opened the app). Templates in preview (the Enterprise
+Security, ITSI and TrackMe ones among them) are listed under **Agent
+templates in preview** and shown to administrators only.
 
-**Fix:** Open the app as an admin (the Console or the **Agents** tab),
-then reload. The same visit brings shipped templates nobody edited up to date; a
-template an admin edited is never overwritten.
+**Fix:** Wait up to 5 minutes after the restart, then reload. The same
+step brings shipped templates nobody edited up to date; a template an
+admin edited is never overwritten. If they still do not appear, search
+`index=_internal sourcetype=itmip:llm:seed` for the `seed_refresh` step:
+it says what it added, refreshed and left alone, or that the KV Store
+could not be read.
 
 ### Symptom: the "General" template is not in the base-guardrails section of the Agents tab
 
@@ -887,6 +937,18 @@ anomaly columns are `<field>.forecast` / `_lower<C>.<field>` /
 **Fix:** Use the exact names, single-quoted in eval
 (`'predicted(<field>)'`). See [CDTSM.md](./integrations/cdtsm-forecasting.md) section 7.1.
 
+### Symptom: scheduled agent jobs stop, and a message says the signing key's access could not be restricted
+
+**Cause:** Since 2.8.0, the key that signs the Unattended tab's scheduled jobs (in
+`storage/passwords`, realm `itmip_llm_assistent_app`) must be readable by administrators only.
+Adjutant AI sets that when it first uses the key. When Splunk refuses the change, the key is not
+used: no scheduled job runs or is signed until it can be set.
+
+**Fix:** Give the entry `itmip_llm_assistent_app:scheduled_ask_signing_key:` in the app's
+`storage/passwords` the permissions Adjutant AI asks for: owner `nobody`, shared in the app, read
+and write `admin` and `sc_admin` (a POST to its `/acl` endpoint as an administrator). Adjutant AI
+tries again each time it needs the key, so the next scheduled firing runs once it succeeds.
+
 ### Symptom: Predictive Alerting is missing or refuses: "Creating a scheduled alert needs the power or admin role…"
 
 **Cause:** Working as designed: the template requires the `power` or
@@ -959,16 +1021,58 @@ rejected even when the JSON is correct.
 nested fields. Check for a `local/collections.conf` override that sets
 it back to `true`.
 
-### Symptom: agent template, tool assignment or tool override edits don't appear in the change log
+### Symptom: an edit doesn't appear in the change log
 
-**Cause:** The UI writes agent templates (`itmip_ai_use_cases`), tool
-assignments (`itmip_tool_assignments`) and tool overrides
-(`itmip_tool_overrides`) directly to the KV Store, not through the
-app's server handlers, which are where change-log events are emitted.
+**Cause:** Change-log events are written only by the app's server. Before
+2.8.0 the Admin screens saved LLM connections (`itmip_llm_configs`, the
+connection editor), agents (`itmip_ai_use_cases`), skills
+(`itmip_ai_skills`), tool assignments (`itmip_tool_assignments`), tool
+overrides (`itmip_tool_overrides`) and the knowledge library's rules and
+entries (`itmip_knowledge_static_rules`, `itmip_ai_knowledge_entries`)
+directly to the KV Store, so those edits wrote no event. What is logged: Orgs, BUs, Org
+logos, MCP servers and tools, custom tools and conversation history, and an
+LLM connection's model when Adjutant AI switches it automatically.
+Since 2.8.0 it also logs every write the server makes to the collections
+above and to the authoring audit log, ML models and the licence: the
+connection wizard, agents the AI writes, the shipped seeds and content
+packs, and the upgrade steps. Since 2.8.0 the Admin screens save through the
+server too, so their edits are logged with who made them (`source=ui`).
+
+An edit can still go around the server: from a browser tab opened before
+the upgrade (it keeps the old page until it is reloaded), or with a write
+straight to the KV Store. Since 2.8.0, within 5 minutes such an edit is logged after
+all, as `op=unlogged_update` with `user=unknown`: the startup seed
+compares each row with the stamp the server's own writes leave on it.
 
 **Fix:** None needed for recovery: the daily snapshot still captures
-the resulting state, so a restore works at day granularity. The change
-log just doesn't hold these writes.
+the resulting state, so a restore works at day granularity. To see who
+made such a change, match its time against `index=_internal` web
+access for `storage/collections/data`.
+
+### Symptom: a save on an Admin screen says a restore is running
+
+**Cause:** A restore deletes and re-inserts whole collections, so since
+2.8.0, while one holds its lock, the Admin screens' saves are
+refused and nothing is written. A lock older than the restore's own stale
+limit no longer counts.
+
+**Fix:** Wait for the restore to finish, then save again. The restore
+dialog on the Backups page says "Restore lock held", with who started it,
+while one runs.
+
+### Symptom: a message says changes were saved without going through Adjutant AI's server
+
+**Cause:** Since 2.8.0, rows of the settings collections carry
+a stamp that every write by Adjutant AI's server sets. Every 5 minutes the
+startup seed finds rows whose content no longer matches their stamp: a
+save from a browser tab opened before the upgrade, or a write straight to
+the KV Store (`curl`, `| outputlookup`). Each is now in the change log as
+`op=unlogged_update`, without who made it, and is stamped again. After an
+upgrade, reload every Adjutant AI tab that was open before it.
+
+**Fix:** Nothing is lost or undone. If the count is unexpected, search
+`index=itmip_changes op=unlogged_update` for the rows, and the web access
+log at the same time for who wrote them.
 
 ### Symptom: a KV Store row disappeared and I want it back
 
@@ -1002,12 +1106,13 @@ to be made again by hand:
 
 ```spl
 index=itmip_changes sourcetype=itmip:kvstore:change
-  collection="itmip_ai_use_cases"
+  collection="itmip_organisations" key="<the-row-key>"
 | sort _time
 ```
 
-The change log holds only writes made through the app's server
-handlers (see the previous entry).
+The change log holds only writes made through the app's server (see the
+previous entry): for an agent edited on the Agents page, as here, it holds
+nothing, and the snapshot is all there is.
 
 ---
 

@@ -4,7 +4,7 @@ sidebar_position: 14
 
 # MCP OAuth 2.1 — connecting Adjutant AI to OAuth-protected MCP servers
 
-**App version:** 2.7.6  ·  **Last updated:** 2026-09-22  ·  **Audience:** Splunk admins,
+**App version:** 2.8.0  ·  **Last updated:** 2026-11-03  ·  **Audience:** Splunk admins,
 integrators, security reviewers.
 
 Adjutant AI can connect to remote **Model Context Protocol (MCP)** servers that require
@@ -86,6 +86,9 @@ OAuth rides the existing `mcp_servers` gate, it is not separately licensed).
 | **Client secret ref** | A `storage/passwords` name holding the confidential client secret. **Leave blank for a public client** (PKCE is the proof). |
 | **Scopes** | Space-separated scopes. For ServiceNow these are the Action Fabric tool-package scopes (owned by the ServiceNow MCP Server Console — Adjutant AI requests what you configure, it does not invent scopes). |
 | **Resource / audience** | RFC 8707 resource indicator = the MCP endpoint URL, so the IdP mints an audience-restricted token. |
+| **Token endpoint**, **Authorization endpoint** | Optional. Leave both blank to discover them from the issuer. For client credentials a token endpoint alone is enough; the authorization-code flow needs both. |
+| **Client credentials** (owner mode `service`) | The connection gets its own token from the token endpoint with the client ID and secret; no one connects it. |
+| **Audience** (owner mode `service`) | Optional. Sent as `audience` with the client-credentials request, beside the resource indicator, for token endpoints that require it (Cribl.Cloud, for example). |
 | **Allowed issuers** | Optional per-connection allowlist. If set, discovery **refuses** any issuer not listed (protects against a spoofed discovery document). |
 
 3. **Register the redirect URI in your IdP.** The editor shows the exact value to register, e.g.
@@ -115,7 +118,9 @@ After saving, the server card shows an **OAuth: not connected** badge and a **Co
 - **`shared`** — an admin connects once; everyone in the Org/BU uses that connection.
 - **`service`** — an admin connects a dedicated service/integration user once; the refreshable token
   is reused for **unattended** runs. *This is ServiceNow's near-term unattended pattern* (a
-  dedicated integration user, admin consents once, the token is stored and refreshed).
+  dedicated integration user, admin consents once, the token is stored and refreshed). With
+  **Client credentials** on, no one connects it: the connection gets its first token on first use
+  and a new one when that expires.
 - **`per_user`**: the connection is per individual user, and the backend keeps a separate token for
   each user who connects. The **Connect** action is on the **Tools** tab, which is admin-only, so
   there is no screen where a non-admin user connects their own account. Until a given user has

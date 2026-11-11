@@ -2,10 +2,10 @@
 sidebar_position: 7
 ---
 
-# Overview: agent templates and built-in tools
+# Overview: agents and built-in tools
 
-**App version:** 2.7.6
-**Last updated:** 2026-10-28
+**App version:** 2.8.0
+**Last updated:** 2026-11-09
 **Audience:** Splunk admins, integrators and reviewers who need one flat
 reference of everything that ships in the box: every agent template (a ready
 definition of a governed agent, with every action gated and logged) and every
@@ -29,13 +29,13 @@ built-in tool, with their parameters and how they are scoped per Org and BU.
    - [2.4.5 Sharing scope ladder](#245-sharing-scope-ladder)
    - [2.5 Scoping agents](#25-scoping-agents)
    - [2.6 Defence in depth](#26-defence-in-depth)
-- [3. Agent templates](#3-agent-templates)
+- [3. Agents](#3-agents)
    - [3.0 Per-feature licensing tags](#30-per-feature-licensing-tags)
    - [3.1 Common agent template fields](#31-common-agent-template-fields)
-   - [3.2 Stage: `operational`](#32-stage-operational)
-   - [3.3 Stage: `draft`](#33-stage-draft)
-   - [3.4 Other agent templates](#34-other-agent-templates)
-   - [3.5 Skills and prompt assembly](#35-skills-and-prompt-assembly)
+   - [3.2 Agents by use case](#32-agents-by-use-case)
+   - [3.3 Agent details, by family](#33-agent-details-by-family)
+   - [3.4 Tag index](#34-tag-index)
+   - [3.5 Default skill catalogue](#35-default-skill-catalogue)
 - [4. Built-in tool catalogue](#4-built-in-tool-catalogue)
    - [4.0 Per-feature licensing tags](#40-per-feature-licensing-tags)
    - [4.1 How tools are advertised to the LLM](#41-how-tools-are-advertised-to-the-llm)
@@ -73,6 +73,10 @@ built-in tool, with their parameters and how they are scoped per Org and BU.
 
 ## 1. How to read this document
 
+- **Agents** are listed by use case in §3.2. A use case is a **category** of the
+  agent; an agent with several categories is listed under its **primary** one,
+  the first in its definition, and named under the others. Tags describe how an
+  agent behaves and are indexed in §3.4.
 - **Agent templates** ship with the app and are added to the app's KV store when
   an admin first opens it. A shipped row that nobody has edited is refreshed
   from the app after an upgrade; once an admin edits a row, it keeps the
@@ -289,10 +293,10 @@ a tool it was never offered, and against a modified browser.
 
 ---
 
-## 3. Agent templates
+## 3. Agents
 
-The app ships 90 agent templates: 67 operational and 23 in preview (`draft`).
-§3.2 and §3.4 describe the operational ones, §3.3 the ones in preview.
+The app ships 93 agent templates: 68 operational and 25 in preview (`draft`).
+§3.2 lists them by use case; §3.3 describes each one.
 
 Some agent template names contain a long dash in the app, for example
 `ES — Triage a notable`. This document writes those names in code format so you
@@ -319,18 +323,18 @@ An agent template can carry two licence fields:
 
 | Capability | Minimum tier | Agent templates |
 |---|---|---|
-| `security_workflows` | Enterprise | 18: the 9 Enterprise Security agent templates and 6 of the 8 ITSI agent templates (all in preview, §3.3), `ATT&CK Tactic Hunt — Technique Coverage Dashboard` (in preview), **Generic Alert Triage** and **ES Notable Triage**. The `es_*`, `itsi_*` and `sse_*` tools are gated to the same capability. |
+| `security_workflows` | Enterprise | 18: the 9 Enterprise Security agent templates and 6 of the 8 ITSI agent templates (all in preview, §3.3.13 and §3.3.14), `ATT&CK Tactic Hunt — Technique Coverage Dashboard` (in preview), **Generic Alert Triage** and **ES Notable Triage**. The `es_*`, `itsi_*` and `sse_*` tools are gated to the same capability. |
 | `itsi_rca` | Enterprise | 2: `ITSI — Automatic Root Cause Analysis` and `ITSI — Root-cause an episode`. Both also need the `itsi-rca` feature. |
 | `ml_generation` | Professional | 10, the agent templates that train or run a model: Smart outlier detection (single metric), Multi-field anomaly detection, Smart forecasting, the three CDTSM agent templates, Smart clustering, Smart prediction (categorical or numeric), Outlier ALERT + diagnostic dashboard, and Audit & refresh an existing ML use case. Also gates `splunk_share_mltk_model_globally`. |
 | `data_onboarding` | Professional | 3: **CIM Coverage Audit**, **Data Source Onboarding (full)** and **Cisco ASA Policy Ingestion (mapping-driven)**. |
-| `fraud_analytics` | Enterprise | 7: the six operational fraud agent templates in §3.4.11 and **Fraud Command Center** (in preview). All also need the `fraud-analytics` feature. |
+| `fraud_analytics` | Enterprise | 7: the six operational fraud agent templates in §3.3.27 and **Fraud Command Center** (in preview). All also need the `fraud-analytics` feature. |
 | `ai_activity_dashboard` | Enterprise | 1: **Adjutant AI Behaviour Analysis**. |
 
 **Features used by agent templates:**
 
 | Feature | Minimum edition | Agent templates |
 |---|---|---|
-| `servicenow` | Professional | The 14 ServiceNow and security incident agent templates (§3.4.7). |
+| `servicenow` | Professional | The 14 ServiceNow and security incident agent templates (§3.3.23). |
 | `itsi-rca` | Enterprise | The two `itsi_rca` agent templates above. |
 | `fraud-analytics` | Enterprise | The seven `fraud_analytics` agent templates above. |
 
@@ -385,12 +389,388 @@ the sections that follow name the agent templates that set the others.
 | `is_default` | True only for **Default**, the router. |
 | `is_general` | True only for **General**, the base guardrails. Never offered in a picker. |
 
-### 3.2 Stage: `operational`
+### 3.2 Agents by use case
 
-These agent templates are ready and offered to users. Each group has a table
-(tags, short description, form inputs) followed by a workflow detail per
-agent template. §3.4 covers the remaining operational agent templates more
-briefly.
+Each agent is listed once, under its first category, its **primary** use case (see §1). An agent with more categories is also named under each of the others, with a link to where it is listed. Each use case starts with what its agents are for and what they need; the table then gives every agent's status, what it does, the tools it names and all its tags. **Draft** means in preview: admins see it, end users do not. §3.3 has the workflow detail of each agent, and §3.4 lists every tag.
+
+#### Foundation and your own agents (`general`)
+
+Four agents that are not about one Splunk task. **General** holds the guardrails placed in front of every prompt and is never offered in a picker; **Default** is the router that takes a question asked without picking an agent and hands it to the best match. The other two let any user create and refine a private agent of their own, through `splunk_create_user_template` and `splunk_update_user_template`. They need no other app and are open on every licence tier.
+
+<!-- generated:agents:general (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **General** | Operational | Universal scope + safety guardrail silently prepended to every prompt; defines refusals, no-emoji rule, uniform-colour palette and base-search dashboard rules. | none named | `guardrail`, `read-only`, `splunk-cloud-safe` |
+| **Default** | Operational | Router fallback used when the user did not pre-select a template; lists templates and dispatches the user's free-form question to the best match. | none named | `router`, `read-only`, `splunk-cloud-safe` |
+| **Create your own agent** | Operational | Describe a use case in plain English; I'll create your own private agent, which you can run immediately from the Console and refine later. | `splunk_create_user_template` | `creates-objects`, `playbook-output`, `iterative`, `splunk-cloud-safe`, `llm-mediated-authoring` |
+| **Update your own agent** | Operational | Refine a private agent you own: change its inputs, skills, workflow, or the tool categories it can reach. | `splunk_update_user_template` | `modifies-objects`, `playbook-output`, `iterative`, `splunk-cloud-safe`, `llm-mediated-authoring` |
+<!-- /generated:agents:general -->
+
+#### Search (`search`)
+
+Agents that write SPL or improve it: they build a new search from what you describe, check it against your real indexes and fields, and save it if you ask; or they review an existing search, rewrite it and prove the rewrite returns the same results. They need only Splunk itself and are open on every tier.
+
+<!-- generated:agents:search (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Build a SPL search** | Operational | When the user asks to build or save a search: author a NEW optimised SPL search from intent, validate it via a test run, then persist it as a named saved search. Not for questions: a question is answered with splunk_run_search. | none named | `creates-objects`, `saved-search-output`, `spl`, `iterative`, `splunk-cloud-safe` |
+| **Improve an existing SPL** | Operational | Review an existing SPL against the full correctness and performance checklist, prove the rewrite returns identical results, and publish a dashboard carrying the findings, the change log and the evidence. | `splunk_review_spl`, `splunk_verify_equivalence`, `splunk_compile_dashboard`, `splunk_update_saved_search`, `splunk_create_saved_search`, and 1 more (§5.1) | `dashboard-output`, `modifies-objects`, `saved-search-output`, `spl`, `iterative`, `splunk-cloud-safe`, `audit` |
+<!-- /generated:agents:search -->
+
+#### Search explanation (`search-authoring`)
+
+Explains an existing search, a saved search, a dashboard or one of its panels in plain language, grounded in the macros, lookups and fields of your own installation. Read-only, and open on every tier.
+
+<!-- generated:agents:search-authoring (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Explain a SPL search** | Operational | Explains an existing search — pasted SPL, a saved search, a dashboard or one panel — grounded in your real macros, lookups and a live sample run, and leaves behind a private dashboard plus a commented copy of the search. | `splunk_get_version`, `splunk_list_apps`, `splunk_list_indexes`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, and 22 more (§5.1) | `creates-objects`, `dashboard-output`, `spl`, `iterative`, `splunk-cloud-safe`, `audit`, `read-mostly` |
+<!-- /generated:agents:search-authoring -->
+
+#### Reports, lookups and field extractions (`knowledge-objects`)
+
+Agents that create the knowledge objects searches depend on: reports, CSV or KV store lookups, and field extractions written from a sample event. They validate what they write before saving it, and they need only Splunk itself. Open on every tier.
+
+<!-- generated:agents:knowledge-objects (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Build / improve a report** | Operational | When the user asks for a report: produce SPL plus savedsearches.conf stanza for a Splunk report (is_visible=1) with schedule, visualization choice and sharing scope. | `splunk_run_search`, `splunk_create_saved_search`, `splunk_update_saved_search` | `creates-objects`, `report-output`, `spl`, `single-pass`, `splunk-cloud-safe` |
+| **Build / improve a lookup** | Operational | Design a CSV or KVStore lookup — schema, sample rows, lookups.conf/transforms.conf, optional automatic lookup wiring — ready for manual upload. | none named | `creates-objects`, `lookup-output`, `single-pass`, `splunk-cloud-safe` |
+| **Build / improve a field extraction** | Operational | Author a tight regex field extraction from a sample event, validate captures via rex, and emit props.conf/transforms.conf stanzas. | none named | `creates-objects`, `extraction-output`, `single-pass`, `splunk-cloud-safe` |
+<!-- /generated:agents:knowledge-objects -->
+
+#### Dashboards (`dashboards`)
+
+Agents that build or improve Simple XML dashboards through the dashboard compiler: inputs, panels as ordinary searches, layout, and a check that every panel returns data. Dashboard Studio is listed under Other agents. Two security agents also build dashboards and are named below. Open on every tier.
+
+<!-- generated:agents:dashboards (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Build a Simple XML dashboard** | Operational | When the user asks for a dashboard: describe a Simple XML dashboard (inputs, panels as ordinary searches, layout) and publish it in one compile call that checks every search and the render. | `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_revise_dashboard` | `creates-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe` |
+| **Improve a Simple XML dashboard** | Operational | Diagnose anti-patterns in pasted Simple XML (missing inputs, slow SPL, bad viz choices) and apply a validated rewrite to the existing dashboard. | none named | `modifies-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe`, `audit` |
+
+Also for this use case, listed under their first category: **ATT&CK Tactic Hunt — Technique Coverage Dashboard** ([Security operations](#security-operations-security-soc)); **Fraud Command Center** ([Security operations](#security-operations-security-soc)).
+<!-- /generated:agents:dashboards -->
+
+#### Visualisation (`visualization`)
+
+Recommends the right chart for a question and the shape of your data, and writes SPL that returns exactly the rows that chart needs. Open on every tier.
+
+<!-- generated:agents:visualization (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Data visualization helper** | Operational | Recommend the right chart type for a given question/data-shape and emit SPL that produces the exact row shape the chart needs. | none named | `read-only`, `spl`, `single-pass`, `splunk-cloud-safe` |
+<!-- /generated:agents:visualization -->
+
+#### Alerts (`alerts`)
+
+Designs a scheduled alert (schedule, throttling, severity, actions) and builds the companion dashboard that shows why it fired. Creating an alert needs a Splunk role that may schedule searches. Open on every tier.
+
+<!-- generated:agents:alerts (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Build / improve an alert** | Operational | When the user asks for an alert: design a scheduled alert (cron, throttle, severity, email) AND ship a companion diagnostic dashboard so on-call has one click from email to investigation. | `splunk_get_version`, `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_route_tools`, `splunk_route_knowledge`, and 20 more (§5.1) | `creates-objects`, `alert-output`, `dashboard-output`, `spl`, `iterative`, `splunk-cloud-safe`, `requires-power-user` |
+
+Also for this use case, listed under their first category: **AI Toolkit – Outlier ALERT + diagnostic dashboard** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)).
+<!-- /generated:agents:alerts -->
+
+#### Alerts from a forecast (`alert`)
+
+An alert that fires before a metric crosses its threshold, from a forecast rather than from what already happened. The one agent here is listed under the AI Toolkit; it needs the AI Toolkit with the CDTSM model and the Professional `ml_generation` capability.
+
+<!-- generated:agents:alert (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **AI Toolkit – CDTSM Predictive Alerting** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)).
+<!-- /generated:agents:alert -->
+
+#### Correlation (`correlation`)
+
+Designs SPL that joins several data sets on a shared field, with statistics and baselines, instead of one slow join. The two fraud agents named below use the same technique for fraud rules and fraud rings. Open on every tier.
+
+<!-- generated:agents:correlation (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Data correlation helper** | Operational | Design a multi-source correlation SPL (stats-by, streamstats, baseline+stdev) across data sets joined on a pivot entity, with performance reasoning. | none named | `read-only`, `spl`, `single-pass`, `splunk-cloud-safe` |
+
+Also for this use case, listed under their first category: **Fraud Rule Builder** ([Security operations](#security-operations-security-soc)); **Fraud Ring Mapper** ([Security operations](#security-operations-security-soc)).
+<!-- /generated:agents:correlation -->
+
+#### Enrichment (`enrichment`)
+
+Chooses how to add context to events (location from an IP address, threat intelligence from a KV store, business context from a CSV lookup, or a calculated field) and writes the configuration for it. Open on every tier.
+
+<!-- generated:agents:enrichment (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Data enrichment helper** | Operational | Pick the right enrichment strategy (iplocation, KVStore TI, CSV business-context, eval-derived) and emit configs plus example SPL. | none named | `creates-objects`, `lookup-output`, `extraction-output`, `single-pass`, `splunk-cloud-safe` |
+<!-- /generated:agents:enrichment -->
+
+#### Data onboarding (`data-onboarding`)
+
+Helps an admin bring a new data source into Splunk: inputs, timestamp and line-breaking settings, field extractions and CIM mapping. The full onboarding agent and the CIM coverage audit are listed under Other agents and need the Professional `data_onboarding` capability; the helper here is open on every tier.
+
+<!-- generated:agents:data-onboarding (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Data onboarding helper** | Operational | Guide a Splunk admin through bringing a new source online: inputs.conf, props.conf timestamp/line-merge tuning, sizing, and verification SPL. | none named | `creates-objects`, `single-pass`, `splunk-cloud-safe`, `onboarding`, `requires-admin` |
+
+Also for this use case, listed under their first category: **TrackMe — Onboard a new data source** ([Data platform health](#data-platform-health-data-platform)); **Fraud Data Coverage Audit** ([Security operations](#security-operations-security-soc)).
+<!-- /generated:agents:data-onboarding -->
+
+#### Troubleshooting (`troubleshooting`)
+
+Agents that find out why something does not work: events missing, wrong timestamps, broken line merging, slow searches or failing lookups, and machine-learning models that have drifted. Refreshing a model needs the Professional `ml_generation` capability; the data helper is open on every tier.
+
+<!-- generated:agents:troubleshooting (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Audit & refresh an existing ML use case** | Operational | Locate the training/scoring/dashboard/alert behind an old ML use case, measure drift (MAPE, outlier-rate) and propose or apply a retrain/threshold refresh. | none named | `modifies-objects`, `ml`, `mltk`, `iterative`, `splunk-cloud-safe`, `audit` |
+| **Data troubleshooting helper** | Operational | Debug 'events missing / wrong timestamps / multi-line broken / zero results / slow searches / lookups failing' — handles metric vs event indexes and TrackMe feed-health pre-flight. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `troubleshoot`, `metric-aware` |
+
+Also for this use case, listed under their first category: **TrackMe — Empty-result investigator** ([Data platform health](#data-platform-health-data-platform)).
+<!-- /generated:agents:troubleshooting -->
+
+#### Investigation (`investigation`)
+
+Agents that look across your data to explain something that happened. **Investigation** profiles a field of interest over several indexes and checks feed health in TrackMe, ITSI and Enterprise Security where they are installed. Change Forensics ranks the configuration and deployment changes most likely to have caused a problem. Many security, fraud and ServiceNow agents also investigate before they act; they are named below.
+
+<!-- generated:agents:investigation (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Investigation** | Operational | Multi-angle correlation given main indexes + a field of interest: profiles the field, checks TrackMe health, pivots into other event indexes, correlates metric indexes, surfaces recent change + ES/ITSI signals. | `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, `splunk_check_edge_processor_health`, and 2 more (§5.1) | `read-only`, `iterative`, `splunk-cloud-safe`, `metric-aware` |
+| **Change Forensics: what changed before it broke** | Operational | Finds the Splunk configuration, app and deployment changes that most probably caused a problem, ranks them with the deterministic change scorer (scope match required), and reports what was ruled out and the coverage. | `change_timeline`, `change_activation`, `change_detail`, `change_score`, `run_splunk_search`, and 1 more (§5.1) | `triggered`, `unattended`, `read-only`, `change-forensics` |
+
+Also for this use case, listed under their first category: **Generic Alert Triage** ([Security operations](#security-operations-security-soc)); **ES Notable Triage** ([Security operations](#security-operations-security-soc)); **ServiceNow CMDB Lookup & Enrichment** ([ServiceNow](#servicenow-servicenow)); **MCP Example: Read-only Health Check** ([Monitoring](#monitoring-monitoring)); **Adjutant AI Behaviour Analysis** ([Security operations](#security-operations-security-soc)); **Fraud Data Coverage Audit** ([Security operations](#security-operations-security-soc)); **Fraud Ring Mapper** ([Security operations](#security-operations-security-soc)); **Fraud Alert Triage** ([Security operations](#security-operations-security-soc)); **Fraud Notable Triage (Enterprise Security)** ([Security operations](#security-operations-security-soc)); **Benefits and Claims Triage** ([Security operations](#security-operations-security-soc)); **Behavioral Profile Builder** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)); **Fraud Command Center** ([Security operations](#security-operations-security-soc)).
+<!-- /generated:agents:investigation -->
+
+#### Security operations (`security-soc`)
+
+Agents for a security team: triage of notables and alerts, investigation of users, hosts and indicators, detection coverage against MITRE ATT&CK, shift summaries, fraud detection and the app's own agent activity. Most of the Enterprise Security agents are in preview and need Enterprise Security and the Enterprise `security_workflows` capability. The ATT&CK agents need ES Content Update or Security Essentials. The fraud agents need the Enterprise `fraud_analytics` capability and the `fraud-analytics` feature. **Adjutant AI Behaviour Analysis** needs the Enterprise `ai_activity_dashboard` capability.
+
+<!-- generated:agents:security-soc (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **ES — Triage a notable** | Draft | Walk one Enterprise Security notable from queue to verdict with parallel asset/identity/threat/risk enrichment and a feed-health caveat. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `notable`, `risk`, `threat-intel` |
+| **ES — Investigate a user** | Draft | Build a 360 view of a username — identity, risk trajectory, auth + endpoint behaviour, peer outlier flag, recent notables — with feed-health caveats. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `risk` |
+| **ES — Investigate a host** | Draft | Symmetric host/IP picture: asset criticality, network traffic, web/malware/auth datamodel patterns, risk score and related notables. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `risk` |
+| **ES — Investigate an IOC** | Draft | Take an IP/domain/URL/hash/email IOC, fetch TI context, pick the right CIM datamodel for exposure, list affected entities and propose containment options. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `threat-intel` |
+| **ES — Phishing email triage** | Draft | Triage a phishing email — TI on sender/URL/attachment, recipient exposure via CIM Email, clickers via CIM Web, executors via Endpoint — with containment proposals. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `phishing`, `threat-intel` |
+| **ES — Lateral movement check** | Draft | Starting from a host or user, spot lateral-movement patterns: sudden growth in destinations/accounts, cred-use spread, SMB/RDP/WinRM beaming versus a baseline window. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `lateral-movement` |
+| **ES — Detection coverage gap analysis** | Draft | For a MITRE technique/TTP: enumerate covering correlation searches, check enabled+firing state, validate underlying datamodels + indexes feed health and CIM compliance. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `coverage-gap` |
+| **ES — Daily SOC handoff summary** | Draft | Start-of-shift briefing: open critical/high notables, unowned queue, top risk movers in 24h, fresh TI matches and TrackMe feed-health notes. | none named | `read-only`, `single-pass`, `splunk-cloud-safe`, `soc`, `siem`, `notable`, `risk`, `threat-intel` |
+| **ES — Tune a noisy correlation search** | Draft | Quantify false-positive rate of a named correlation search over 30d and propose suppress-field / whitelist / severity-downgrade tuning options the analyst applies. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `soc`, `siem` |
+| **MITRE ATT&CK: turn an ESCU detection into a search for your data** | Draft | Preview: finds the ES Content Update detections for an ATT&CK technique, checks that your data has what they need, adapts the SPL to your indexes and fields, validates it, and offers to save it. No Enterprise Security needed. | `splunk_list_saved_searches`, `splunk_get_saved_search`, `splunk_run_search`, `splunk_dashboard_context`, `splunk_list_lookups`, and 3 more (§5.1) | `preview`, `attack` |
+| **MITRE ATT&CK: coverage without Enterprise Security** | Draft | Preview, read-only: lists the ES Content Update and Security Essentials detections for an ATT&CK tactic or technique, checks whether each one's data exists, and reports covered, data missing or no detection. | `sse_check_prerequisites`, `sse_list_content`, `sse_get_detection`, `splunk_list_saved_searches`, `splunk_get_saved_search`, and 2 more (§5.1) | `preview`, `attack`, `read-only` |
+| **ATT&CK Tactic Hunt — Technique Coverage Dashboard** | Draft | For a chosen MITRE ATT&CK tactic + techniques over a data source, ground detection logic in Splunk Security Essentials and build one Simple XML dashboard with a per-technique evidence panel, a technique rollup and a combined timeline. | `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_revise_dashboard` | `creates-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `mitre`, `threat-hunting`, `coverage-gap` |
+| **Generic Alert Triage** | Operational | Unattended triage of ANY native Splunk alert (no ES required): extract indicators, enrich, score risk, classify true/false-positive with calibrated confidence, and write a structured report. | none named | `triggered`, `triage`, `reference`, `read-only`, `unattended`, `splunk-cloud-safe` |
+| **ES Notable Triage** | Operational | Unattended triage of a single Enterprise Security notable: resolve asset/identity/risk context, enrich IOCs, score risk, classify with disposition-aware FP history and calibrated confidence, then write back to the notable. | none named | `triggered`, `triage`, `reference`, `es`, `read-only`, `unattended` |
+| **Adjutant AI Behaviour Analysis** | Operational | Analyse Adjutant AI's OWN agent activity from the OCSF telemetry it emits (ocsf:itmip:*): volume, cost, model mix, tool/MCP egress, control refusals, anomalies and config changes — grounded only in the emitted events. | none named | `read-only`, `admin`, `agent-telemetry`, `ocsf`, `splunk-cloud-safe` |
+| **Fraud Data Coverage Audit** | Operational | GRADE THIS ESTATE'S FRAUD DETECTION READINESS. Route here for any 'grade our estate', 'are we ready to detect fraud', 'fraud detection readiness', 'fraud data readiness', 'what fraud can we detect today' or 'fraud coverage' question. Computes, from real events, which of the NINE fraud use cases this estate can support today and returns ready / partial / blocked per use case with the limiting factor named, the joinability finding no workshop does properly, a feed-health and ingestion verdict, and a costed gap plan. | `splunk_get_version`, `splunk_audit_fraud_readiness`, `splunk_check_ingest_health`, `trackme_list_tenants`, `splunk_check_cribl_ingest_health`, and 3 more (§5.1) | `fraud`, `coverage-audit`, `data-readiness`, `read-only`, `triggered`, `splunk-cloud-safe` |
+| **Fraud Rule Builder** | Operational | Turn a plain-language fraud pattern into a validated weighted risk rule plus its thresholded notable and a companion diagnostic dashboard, for human review. Never auto-enabled. | `splunk_audit_fraud_readiness`, `fraud_canonicalize_identifiers`, `fraud_risk_plan`, `fraud_generate_risk_rule`, `fraud_generate_notable_rule`, and 2 more (§5.1) | `fraud`, `detection-engineering`, `rba`, `review-required` |
+| **Fraud Ring Mapper** | Operational | From one confirmed account, walk shared attributes outward ring by ring and deliver the cluster, each link with its rarity in the estate, and the choreography timeline. Reproducible for an auditor. | `fraud_risk_ring_scan`, `fraud_canonicalize_identifiers`, `fraud_shared_attribute_pivot`, `splunk_compile_dashboard`, `splunk_dashboard_context` | `fraud`, `entity-resolution`, `ring`, `read-only`, `triggered` |
+| **Fraud Alert Triage** | Operational | Triage a fraud finding without the Fraud Analytics app. Opens with the feed-health check (detection broken, or nothing to detect), assembles the chain, resolves the entity, and concludes with calibrated confidence and a replayable trail. | `splunk_check_ingest_health`, `fraud_canonicalize_identifiers`, `fraud_shared_attribute_pivot`, `fraud_velocity_travel` | `fraud`, `triage`, `read-only`, `unattended`, `triggered` |
+| **Fraud Notable Triage (Enterprise Security)** | Operational | Triage a fraud notable on an Enterprise Security estate: feed health first, then the native risk context decomposed per contributing rule, entity resolution, disposition history, and a written verdict. Reads native structures, never builds a parallel score. | `fraud_canonicalize_identifiers`, `fraud_shared_attribute_pivot` | `fraud`, `triage`, `es`, `read-only`, `unattended`, `triggered` |
+| **Benefits and Claims Triage** | Operational | Public-sector fraud triage where a wrong flag has due-process consequences: replayable evidence for every conclusion, never a verdict from one indicator, and typology labels left to the investigator. | `fraud_canonicalize_identifiers`, `fraud_shared_attribute_pivot` | `fraud`, `triage`, `public-sector`, `read-only`, `unattended`, `triggered` |
+| **Fraud Command Center** | Draft | Generate the fraud team's operational dashboard mapped to this estate's real field names, with data readiness permanently on screen so degraded coverage is visible beside the detections it degrades, and a ring view that inverts the risk aggregation to surface clusters the notable threshold cannot see. Draft: the behavioural ranking panel needs profiles to exist in the estate. | `splunk_audit_fraud_readiness`, `fraud_risk_ring_scan`, `splunk_compile_dashboard`, `splunk_dashboard_context` | `fraud`, `dashboard`, `generation`, `review-required`, `draft` |
+
+Also for this use case, listed under their first category: **TrackMe — ES detection data-readiness check** ([Data platform health](#data-platform-health-data-platform)); **ServiceNow Incident from Splunk Alert** ([ServiceNow](#servicenow-servicenow)); **ServiceNow Incident from ITSI Episode** ([ServiceNow](#servicenow-servicenow)); **ServiceNow Incident from ES Notable** ([ServiceNow](#servicenow-servicenow)); **ServiceNow Closed-Incident: Create New** ([ServiceNow](#servicenow-servicenow)); **ServiceNow Closed-Incident: Reopen** ([ServiceNow](#servicenow-servicenow)); **ServiceNow Closed-Incident: Suppress** ([ServiceNow](#servicenow-servicenow)); **Security Incident from ES Notable** ([ServiceNow](#servicenow-servicenow)); **Security Incident from Splunk Alert** ([ServiceNow](#servicenow-servicenow)); **Security Incident from ITSI Episode** ([ServiceNow](#servicenow-servicenow)); **Security Closed-Incident: Create New** ([ServiceNow](#servicenow-servicenow)); **Security Closed-Incident: Reopen** ([ServiceNow](#servicenow-servicenow)); **Security Closed-Incident: Suppress** ([ServiceNow](#servicenow-servicenow)).
+<!-- /generated:agents:security-soc -->
+
+#### Detection rules (`detection`)
+
+Turns a pattern into a detection rule. The one agent here is the fraud rule builder, listed under Security operations; it needs the Enterprise `fraud_analytics` capability.
+
+<!-- generated:agents:detection (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **Fraud Rule Builder** ([Security operations](#security-operations-security-soc)).
+<!-- /generated:agents:detection -->
+
+#### IT service management (ITSI) (`service-management`)
+
+Agents for IT Service Intelligence: diagnosing a degraded service, root-causing an episode, reviewing KPI thresholds, impact analysis before maintenance, and shift summaries of the episode queue. All need ITSI (SA-ITOA). Most are in preview and need the Enterprise `security_workflows` capability; `ITSI — Root-cause an episode` needs `itsi_rca` and the `itsi-rca` feature.
+
+<!-- generated:agents:service-management (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **ITSI — Diagnose service degradation** | Draft | Flagship ITSI flow: for a degraded service trace health score, red KPIs, KPI search feed-health, dependency topology, recent episodes and recent change to identify root cause. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `itsi`, `kpi`, `topology` |
+| **ITSI — Root-cause an episode** | Operational | Given an ITSI episode group_id, reconstruct grouped events, affected entities/services, correlated KPI dips, NEAP grouping policy and recent change to rank root causes. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `itsi`, `episode`, `kpi`, `triggered` |
+| **ITSI — Service health timeline** | Draft | Narrate the health-score story of a service across a window — when it dipped, which KPI led, when feeds may have lied, when it recovered — for post-incident review. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `itsi`, `kpi`, `health-timeline` |
+| **ITSI — KPI threshold review** | Draft | Analyse a KPI's 14d distribution, threshold-crossings vs real degradation, flapping windows and feed health, then propose data-grounded threshold numbers. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `itsi`, `kpi` |
+| **ITSI — Impact analysis** | Draft | Pre-maintenance: from an entity going down, walk the service-dependency tree (depth=2), surface current health, owners and KPI exposure for change-readiness. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `itsi`, `topology`, `impact` |
+| **ITSI — Episode triage queue summary** | Draft | Shift handoff for ITSI: open episodes by severity, oldest unowned, most-impacted services and TrackMe feed-health splits (service vs data driven). | none named | `read-only`, `single-pass`, `splunk-cloud-safe`, `itsi`, `episode` |
+| **ITSI — Entity health check** | Draft | Read-only entity inspection: which services it belongs to, which KPIs it contributes to, recent KPI values and feed-health caveats. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `itsi`, `kpi` |
+
+Also for this use case, listed under their first category: **TrackMe — ITSI KPI root-cause assistant** ([Data platform health](#data-platform-health-data-platform)).
+<!-- /generated:agents:service-management -->
+
+#### Data platform health (`data-platform`)
+
+Agents that judge whether the data itself can be trusted, using TrackMe: a morning health check, investigating an empty result, telling a broken feed from a real drop in volume, and checking that a new source is tracked and CIM compliant. All need TrackMe and are in preview; the data-quality checks are open on every tier, limited by Splunk's own roles and index permissions.
+
+<!-- generated:agents:data-platform (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **TrackMe — Morning data-health check** | Draft | Start-of-day data-platform briefing: red/orange entities by tenant + component, 24h anomalies, active acks/maintenance and workload movers. | none named | `read-only`, `single-pass`, `splunk-cloud-safe`, `trackme`, `feed-health`, `workload` |
+| **TrackMe — Empty-result investigator** | Draft | When a user's SPL returns zero rows, decide whether the feed is broken or the data really is empty — anomaly_reason, acks, owner card and inflection point included. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `trackme`, `feed-health`, `troubleshoot` |
+| **TrackMe — ITSI KPI root-cause assistant** | Draft | For a red ITSI KPI, decide unambiguously whether the service is unhealthy or the data feeding the KPI is unhealthy, with concrete escalation target. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `trackme`, `feed-health`, `itsi`, `kpi`, `multi-app` |
+| **TrackMe — ES detection data-readiness check** | Draft | For an ES correlation search, verdict covered+firing / covered+blind / not-fed / SPL-wrong by cross-referencing indexes, datamodels, CIM compliance and 30d firing history. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `trackme`, `feed-health`, `cim`, `siem`, `coverage-gap`, `multi-app` |
+| **TrackMe — Event-count anomaly deep dive** | Draft | Narrate a volume drop for an entity/index: when it dropped, what the ML flagged, peer-context (sibling feeds), ack state and owner runbook to contact. | none named | `read-only`, `iterative`, `splunk-cloud-safe`, `trackme`, `feed-health`, `anomaly` |
+| **TrackMe — Onboard a new data source** | Draft | Post-onboarding scorecard for a fresh feed: tracked? CIM compliant? latency in budget? identity card filled? any anomalies in last 24h? — one action per failed check. | none named | `read-only`, `single-pass`, `splunk-cloud-safe`, `trackme`, `feed-health`, `cim`, `onboarding` |
+
+Also for this use case, listed under their first category: **Change Forensics: what changed before it broke** ([Investigation](#investigation-investigation)); **Behavioral Profile Builder** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)).
+<!-- /generated:agents:data-platform -->
+
+#### Change Forensics (`change-forensics`)
+
+Agents that can also be started from the Console, on the **Change Forensics** tab, as well as from an
+alert or a trigger. Today that is Change Forensics: it ranks the Splunk configuration, app
+and deployment changes most likely to have caused a problem. It needs the Splunk Platform edition. A
+start from the Console runs only while unattended runs are on, and a second start of it in the same
+Org/BU shows the run already in progress.
+
+<!-- generated:agents:change-forensics (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **Change Forensics: what changed before it broke** ([Investigation](#investigation-investigation)).
+<!-- /generated:agents:change-forensics -->
+
+#### Monitoring (`monitoring`)
+
+A read-only health snapshot of the Splunk platform, published as an example agent that other tools can run over MCP. Open on every tier.
+
+<!-- generated:agents:monitoring (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **MCP Example: Read-only Health Check** | Operational | Reference agent published to MCP: a safe, read-only Splunk health snapshot (index freshness + recent errors). Ships on every install so the Adjutant MCP server always has something to list and run. | none named | `triggered`, `MCPready`, `reference`, `read-only`, `unattended`, `splunk-cloud-safe` |
+
+Also for this use case, listed under their first category: **Adjutant AI Behaviour Analysis** ([Security operations](#security-operations-security-soc)).
+<!-- /generated:agents:monitoring -->
+
+#### AI Toolkit (machine learning) (`ai-toolkit`)
+
+Agents that use the Splunk AI Toolkit: outlier and anomaly detection, forecasting, clustering, prediction, Cisco's pre-trained CDTSM models, your own ONNX models and AWS SageMaker endpoints, and the `ai` command. They need the AI Toolkit (Splunk_ML_Toolkit); the CDTSM agents need version 5.7.3 or later. Agents that train or run a model need the Professional `ml_generation` capability; the decision helper, ONNX, SageMaker and `ai` command agents are open on every tier.
+
+<!-- generated:agents:ai-toolkit (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **AI Toolkit – Smart outlier detection (single metric)** | Operational | End-to-end DensityFunction outlier detector on one numeric field: training + scoring saved searches, globally-shared model, and a dual-axis verification dashboard. | `splunk_get_version`, `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_route_tools`, `splunk_route_knowledge`, and 24 more (§5.1) | `creates-objects`, `saved-search-output`, `dashboard-output`, `model-output`, `ml`, `mltk`, `outlier`, `iterative`, `splunk-cloud-safe` |
+| **AI Toolkit – Multi-field anomaly detection** | Operational | MultivariateOutlierDetection across 2+ numeric fields (StandardScaler+PCA+DensityFunction) when no single metric tells the whole story; ships scoring + per-field overlay dashboard. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `model-output`, `ml`, `mltk`, `outlier`, `anomaly`, `iterative`, `splunk-cloud-safe` |
+| **AI Toolkit – Smart forecasting** | Operational | StateSpaceForecast a numeric time-series N steps ahead with confidence bands, auto-detected period/holdback, and an actual-vs-predicted accuracy dashboard. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `model-output`, `ml`, `mltk`, `forecast`, `iterative`, `splunk-cloud-safe` |
+| **AI Toolkit – CDTSM Smart Forecasting** | Operational | Forecast a metric N buckets ahead with Cisco's PRE-TRAINED Deep Time Series Model (CDTSM, AI Toolkit 5.7.3+) — no training, no model object, no model sharing. Ships a saved search + proof dashboard with the AI Toolkit Forecast Chart and TrackMe feed-health. Use this (not Smart forecasting) when the data is fixed-resolution with >=60 points and the user wants zero-setup forecasting. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `ml`, `mltk`, `cdtsm`, `forecast`, `iterative`, `splunk-cloud-safe`, `pretrained` |
+| **AI Toolkit – CDTSM Anomaly Detection** | Operational | Detect anomalies in a metric time series with Cisco's PRE-TRAINED CDTSM (mode=anomaly, AI Toolkit 5.7.3+) — no training. Surfaces anomaly segments + confidence bands; ships a saved search + proof dashboard with the AI Toolkit Anomaly Detection Chart and TrackMe feed-health. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `trackme_health_for_indexes`, and 1 more (§5.1) | `creates-objects`, `saved-search-output`, `dashboard-output`, `ml`, `mltk`, `cdtsm`, `anomaly`, `outlier`, `iterative`, `splunk-cloud-safe`, `pretrained` |
+| **AI Toolkit – CDTSM Predictive Alerting** | Operational | Alert BEFORE a metric crosses a threshold — CDTSM (pre-trained, AI Toolkit 5.7.3+) forecasts ahead and fires a scheduled alert when the forecast crosses the threshold, with lead time to act. Ships a saved search + proof dashboard + scheduled alert. Requires power/admin. | `splunk_run_search`, `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `alert-output`, `ml`, `mltk`, `cdtsm`, `forecast`, `alert`, `iterative`, `splunk-cloud-safe`, `pretrained`, `requires-power-user` |
+| **AI Toolkit – Smart clustering** | Operational | Group similar entities into K-means/X-means clusters with StandardScaler pre-model, centroid interpretation panel and stability-over-time chart. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `model-output`, `ml`, `mltk`, `cluster`, `iterative`, `splunk-cloud-safe` |
+| **AI Toolkit – Smart prediction (categorical or numeric)** | Operational | AutoPrediction (random-forest) for a target field — handles both classification and regression — with confusion-matrix/RMSE accuracy dashboard. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `model-output`, `ml`, `mltk`, `prediction`, `classification`, `iterative`, `splunk-cloud-safe` |
+| **AI Toolkit – Outlier ALERT + diagnostic dashboard** | Operational | Explicit alerting path: builds the single-metric outlier detector AND a scheduled alert that links straight to a paired diagnostic dashboard. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `alert-output`, `saved-search-output`, `dashboard-output`, `model-output`, `ml`, `mltk`, `outlier`, `iterative`, `splunk-cloud-safe`, `requires-power-user` |
+| **AI Toolkit – Stats vs ML decision helper** | Operational | Recommend-only: scores stdev/IQR/DensityFunction/MultivariateOutlier/StateSpaceForecast/LocalOutlierFactor against the user's data shape and proposes one technique with justification. | none named | `read-only`, `ml`, `mltk`, `single-pass`, `splunk-cloud-safe` |
+| **AI Toolkit – Bring your own ONNX model (score in Splunk)** | Operational | Plug an externally-trained .onnx model into a Splunk inference pipeline (apply onnx:<name>), confirm feature mapping and ship a prediction-distribution dashboard. | `splunk_run_search`, `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `ml`, `mltk`, `iterative`, `splunk-cloud-safe`, `multi-app` |
+| **AI Toolkit – Score against an AWS SageMaker endpoint** | Operational | Invoke a pre-trained AWS SageMaker endpoint from SPL (apply <ep> runtime=sagemaker), pre-aggregate to control cost, and build a prediction + endpoint-health dashboard. | `splunk_run_search`, `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `ml`, `mltk`, `iterative`, `splunk-cloud-safe` |
+| **AI Toolkit – Ask an external LLM about your Splunk data (`ai` command)** | Operational | Use the AI Toolkit `ai` command to send pre-aggregated rows to OpenAI/Gemini/Bedrock/Groq/Ollama/Anthropic/Azure and persist results, with cost + privacy controls. | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` | `creates-objects`, `saved-search-output`, `dashboard-output`, `iterative`, `splunk-cloud-safe` |
+| **Behavioral Profile Builder** | Operational | One sentence in, a complete behavioural profile out: indicator, proportionally-scored anomaly rule and ranked entity view, plus the rule-health checks. Domain neutral, pure SPL unless MLTK is present, never auto-enabled. | `profiling_capabilities`, `profiling_build_profile`, `splunk_run_search` | `profiling`, `behavioural-analytics`, `review-required`, `triggered` |
+
+Also for this use case, listed under their first category: **Audit & refresh an existing ML use case** ([Troubleshooting](#troubleshooting-troubleshooting)).
+<!-- /generated:agents:ai-toolkit -->
+
+#### Forecasting (`forecast`)
+
+Forecasts a metric ahead with confidence bands, using Cisco's pre-trained CDTSM model in the AI Toolkit. Both agents are listed under the AI Toolkit and need the Professional `ml_generation` capability.
+
+<!-- generated:agents:forecast (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **AI Toolkit – CDTSM Smart Forecasting** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)); **AI Toolkit – CDTSM Predictive Alerting** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)).
+<!-- /generated:agents:forecast -->
+
+#### Anomaly detection (`anomaly`)
+
+Finds anomalies in a metric time series with the pre-trained CDTSM model, with no training step. Listed under the AI Toolkit; it needs the Professional `ml_generation` capability.
+
+<!-- generated:agents:anomaly (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **AI Toolkit – CDTSM Anomaly Detection** ([AI Toolkit (machine learning)](#ai-toolkit-machine-learning-ai-toolkit)).
+<!-- /generated:agents:anomaly -->
+
+#### ServiceNow (`servicenow`)
+
+Agents that work with ServiceNow: look up and enrich configuration items in the CMDB, raise events, and create or update incidents and security incidents from Splunk alerts, ES notables and ITSI episodes. The closed-incident agents are override runbooks an admin assigns, deciding what happens when an alert fires again for a closed incident. They need a ServiceNow connection and the Professional `servicenow` feature; the agents that start from a notable or an episode also need Enterprise Security or ITSI. **ServiceNow Sync (mapping-driven)** is the template for a scheduled integration.
+
+<!-- generated:agents:servicenow (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **ServiceNow CMDB Lookup & Enrichment** | Operational | Resolve a CI/host/app in the ServiceNow CMDB: logical->physical class, owner/criticality/dependencies, and the Business Service it supports — human-readable context for an investigation. | `servicenow_cmdb_list_classes`, `servicenow_cmdb_get_records`, `servicenow_cmdb_related`, `servicenow_cmdb_describe_table` | `servicenow`, `cmdb`, `enrichment`, `read-only` |
+| **ServiceNow Incident / Event Raise** | Operational | Given a finding, raise a ServiceNow Event (idempotent via message_key) and/or create an incident through the deterministic description renderer — allowlist- and approval-gated. | `servicenow_create_event`, `servicenow_create_incident`, `servicenow_get_incidents`, `servicenow_update_incident` | `servicenow`, `incident`, `event`, `write`, `gated` |
+| **ServiceNow Incident from Splunk Alert** | Operational | Unattended agent: from a native Splunk alert, investigate then create OR update a rich ServiceNow incident, writing the incident number back to the alert (bi-directional, idempotent). | `servicenow_get_incidents`, `servicenow_create_incident`, `servicenow_update_incident` | `triggered`, `servicenow`, `incident`, `write`, `gated`, `unattended` |
+| **ServiceNow Incident from ITSI Episode** | Operational | Unattended agent: from an ITSI episode (members/services/severity), create OR update a rich ServiceNow incident and write its number back to the episode. | none named | `triggered`, `servicenow`, `incident`, `itsi`, `write`, `gated`, `unattended` |
+| **ServiceNow Incident from ES Notable** | Operational | Unattended agent: from an ES notable (risk/asset/identity), create OR update a rich ServiceNow incident and write its number back to the notable. | none named | `triggered`, `servicenow`, `incident`, `es`, `write`, `gated`, `unattended` |
+| **ServiceNow Closed-Incident: Create New** | Operational | Override runbook: a re-fire matching a closed incident ALWAYS creates a new linked incident (recurrence) — forces on_closed_incident=new_linked. | none named | `triggered`, `servicenow`, `incident`, `override-runbook`, `write`, `gated` |
+| **ServiceNow Closed-Incident: Reopen** | Operational | Override runbook: a re-fire matching a closed incident attempts REOPEN, falling back to a new linked incident if ServiceNow refuses — forces on_closed_incident=reopen. | none named | `triggered`, `servicenow`, `incident`, `override-runbook`, `write`, `gated` |
+| **ServiceNow Closed-Incident: Suppress** | Operational | Override runbook: a re-fire matching a recently-closed incident does NOTHING in ServiceNow within the lookback window (annotates Splunk only) — forces on_closed_incident=suppress. | none named | `triggered`, `servicenow`, `incident`, `override-runbook`, `gated` |
+| **Security Incident from ES Notable** | Operational | SIR agent (admin-assigned): from an ES notable, create/update a ServiceNow SECURITY incident (sn_si_incident) with MITRE association; SIR number written back to the notable. | none named | `triggered`, `servicenow`, `sir`, `security`, `es`, `write`, `gated`, `admin-assigned` |
+| **Security Incident from Splunk Alert** | Operational | SIR agent (admin-assigned): from a native Splunk alert, create/update a ServiceNow SECURITY incident (sn_si_incident); SIR number written back to the alert. | none named | `triggered`, `servicenow`, `sir`, `security`, `write`, `gated`, `admin-assigned` |
+| **Security Incident from ITSI Episode** | Operational | SIR agent (admin-assigned): from an ITSI episode, create/update a ServiceNow SECURITY incident (sn_si_incident); SIR number written back to the episode. | none named | `triggered`, `servicenow`, `sir`, `security`, `itsi`, `write`, `gated`, `admin-assigned` |
+| **Security Closed-Incident: Create New** | Operational | SIR override runbook (admin-assigned): a re-fire matching a closed security incident ALWAYS creates a new linked SIR incident (on_closed_incident=new_linked). | none named | `triggered`, `servicenow`, `sir`, `security`, `override-runbook`, `gated`, `admin-assigned` |
+| **Security Closed-Incident: Reopen** | Operational | SIR override runbook (admin-assigned): a re-fire matching a closed security incident attempts REOPEN (verifying state changed), falling back to new_linked if SIR refuses. | none named | `triggered`, `servicenow`, `sir`, `security`, `override-runbook`, `gated`, `admin-assigned` |
+| **Security Closed-Incident: Suppress** | Operational | SIR override runbook (admin-assigned): a re-fire matching a recently-closed security incident does NOTHING in SIR within the lookback window; outside it, new_linked. | none named | `triggered`, `servicenow`, `sir`, `security`, `override-runbook`, `gated`, `admin-assigned` |
+| **ServiceNow Sync (mapping-driven)** | Operational | The standard integration agent template an admin CLONES and parameterizes (C.7) to run a scheduled, mapping-driven ServiceNow → Splunk sync. Its contract names the integration_id, the input/output tools, and the mapping_ref; the mapping decides WHAT to sync. | `splunk_mapping`, `splunk_memory`, `splunk_writer`, `servicenow_cmdb_get_records` | `integration`, `servicenow` |
+<!-- /generated:agents:servicenow -->
+
+#### Scheduled integrations (`integration`)
+
+Templates an admin clones to run a scheduled, mapping-driven integration: one into ServiceNow, one that ingests firewall policy. Running an integration on a schedule needs the Enterprise `data_integration` capability.
+
+<!-- generated:agents:integration (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **ServiceNow Sync (mapping-driven)** ([ServiceNow](#servicenow-servicenow)); **Cisco ASA Policy Ingestion (mapping-driven)** ([Network policy](#network-policy-network-policy)).
+<!-- /generated:agents:integration -->
+
+#### Network policy (`network-policy`)
+
+Ingests a Cisco ASA firewall configuration through a mapping and keeps it current, for review and change analysis. An admin clones it per device. It needs the Professional `data_onboarding` capability, and the Enterprise `data_integration` capability to run on a schedule.
+
+<!-- generated:agents:network-policy (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Cisco ASA Policy Ingestion (mapping-driven)** | Operational | The standard network-policy agent template an admin CLONES and parameterizes (C.7) to ingest a Cisco ASA configuration into the vendor-neutral policy model on a schedule. Deterministic tools parse/normalize/expand; the promoted mapping decides only the thin final routing. Read-only w.r.t. the device. | `splunk_writer`, `firewall_policy_store`, `cisco_asa_config_collect`, `cisco_asa_config_parse`, `firewall_policy_normalize`, and 1 more (§5.1) | `integration`, `network-policy`, `firewall`, `cisco` |
+<!-- /generated:agents:network-policy -->
+
+#### Authoring your own agents (`authoring`)
+
+The two agents that create and refine a private agent from a plain-language description. Both are listed under Foundation and your own agents, and are open on every tier.
+
+<!-- generated:agents:authoring (scripts/gen_knowledge_docs.ts; do not edit) -->
+No agent has this as its first category.
+
+Also for this use case, listed under their first category: **Create your own agent** ([Foundation and your own agents](#foundation-and-your-own-agents-general)); **Update your own agent** ([Foundation and your own agents](#foundation-and-your-own-agents-general)).
+<!-- /generated:agents:authoring -->
+
+#### Other agents (`other`)
+
+Agents shipped without a category: the Dashboard Studio builder, the CIM coverage audit, full data source onboarding, the Cribl Stream and Edge Processor data-quality checks, and ITSI automatic root cause analysis. They are operational. Full onboarding and the CIM audit need the Professional `data_onboarding` capability; ITSI root cause analysis needs ITSI, the Enterprise `itsi_rca` capability and the `itsi-rca` feature.
+
+<!-- generated:agents:other (scripts/gen_knowledge_docs.ts; do not edit) -->
+| Agent | Status | What it does | Key tools | Tags |
+|---|---|---|---|---|
+| **Build a Dashboard Studio dashboard** | Operational | Builds a Dashboard Studio dashboard from your data with the dashboard compiler: one data-context call, then one compile. | `splunk_dashboard_context`, `splunk_compile_dashboard` | none |
+| **CIM Coverage Audit** | Operational | No short description in the seed; see §3.3. | `splunk_audit_cim_coverage`, `splunk_get_props_conf`, `splunk_get_transforms_conf`, `splunk_check_sourcetype_exists`, `splunk_check_ingest_health`, and 4 more (§5.1) | none |
+| **Data Source Onboarding (full)** | Operational | No short description in the seed; see §3.3. | `splunk_generate_conf_package`, `splunk_validate_props_conf`, `splunk_validate_transforms_conf`, `splunk_compute_data_quality_score`, `splunk_check_ingest_health`, and 2 more (§5.1) | none |
+| **Cribl Stream → Splunk data-quality check** | Operational | No short description in the seed; see §3.3. | `splunk_get_version`, `splunk_check_cribl_ingest_health`, `splunk_check_ingest_health`, `splunk_compile_dashboard`, `splunk_dashboard_context` | none |
+| **Edge Processor → Splunk data-quality check** | Operational | No short description in the seed; see §3.3. | `splunk_get_version`, `splunk_check_edge_processor_health`, `splunk_check_ingest_health`, `splunk_compile_dashboard`, `splunk_dashboard_context` | none |
+| **ITSI — Automatic Root Cause Analysis** | Operational | The 2.0.x flagship. Runs the deterministic RCA engine (itsi_run_rca) for a service — verifies the data + monitoring behind every KPI, then names probable causes with evidence strength. Data broken vs service broken. | none named | none |
+<!-- /generated:agents:other -->
+
+---
+
+### 3.3 Agent details, by family
+
+The workflow detail of each agent: its steps, the tools it calls and what it
+creates. §3.2 lists every agent by use case; this section groups them by
+family. The operational families come first (§3.3.1 to §3.3.11), then the
+families in preview (§3.3.12 to §3.3.16), then the other operational agents in
+shorter entries (§3.3.17 to §3.3.27).
 
 What an agent template creates in Splunk is a knowledge object of a known kind:
 [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts),
@@ -399,7 +779,7 @@ What an agent template creates in Splunk is a knowledge object of a known kind:
 [records in other apps](./knowledge-layer.md#records-in-other-apps). The
 workflow details link the kind the first time it comes up.
 
-#### 3.2.1 Foundation: applied automatically
+#### 3.3.1 Foundation: applied automatically
 
 | Agent template | Categories | Tags | Short description |
 |---|---|---|---|
@@ -428,11 +808,11 @@ available agents and routes the question.
 - **Output artifacts:** none directly; the chosen agent template does the work.
 - **Output style:** one-line justification of the chosen agent before handing over.
 
-#### 3.2.2 Search authoring
+#### 3.3.2 Search authoring
 
 | Agent template | Tags | Short description | Question-text inputs |
 |---|---|---|---|
-| **Build a SPL search** | `creates-objects`, `saved-search-output`, `spl`, `iterative`, `splunk-cloud-safe` | Author a NEW optimised SPL search from intent, validate it with a test run, then persist it as a named saved search. | saved-search name • intent • indexes • sourcetype, source or host • time range • fields • aggregation • output shape • performance notes |
+| **Build a SPL search** | `creates-objects`, `saved-search-output`, `spl`, `iterative`, `splunk-cloud-safe` | When the user asks to build or save a search: author a NEW optimised SPL search from intent, validate it with a test run, then persist it as a named saved search. Not for questions: a question is answered with splunk_run_search, then the agent offers to save it. | saved-search name • intent • indexes • sourcetype, source or host • time range • fields • aggregation • output shape • performance notes |
 | **Improve an existing SPL** | `dashboard-output`, `modifies-objects`, `saved-search-output`, `spl`, `iterative`, `splunk-cloud-safe`, `audit` | Review an existing SPL against the full correctness and performance checklist, prove the rewrite returns identical results, and publish a dashboard carrying the findings, the change log and the evidence. | saved search or report name • the SPL • what triggered the review (slow, wrong results, failed run, hard to read, hygiene) • where it runs (ad hoc, panel, scheduled report, alert, ES correlation search) • typical time range • downstream consumers • environment (ES, CIM acceleration) • what must not change • permission to run both searches |
 
 ##### Build a SPL search: workflow detail
@@ -454,15 +834,15 @@ write the improved search into Splunk unless you ask.
 - **Output artifacts:** the review; 1 compiled dashboard when the proof switch is on (off by default for this agent template); a new or updated [saved search](./knowledge-layer.md#saved-searches-and-alerts) only on request.
 - **Output style:** correctness first, performance second, readability third; never claims a speed-up or equivalence it did not measure.
 
-#### 3.2.3 Dashboard authoring (Simple XML)
+#### 3.3.3 Dashboard authoring (Simple XML)
 
 | Agent template | Tags | Short description | Question-text inputs |
 |---|---|---|---|
-| **Build a Simple XML dashboard** | `creates-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe` | Describe a Simple XML dashboard (inputs, panels as ordinary searches, layout) and publish it in one compile call that checks every search and the render. | dashboard name • description • primary indexes • time picker (yes/no) • default range • form inputs • panels (free-form) • visualisation preferences • drilldown and refresh |
+| **Build a Simple XML dashboard** | `creates-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe` | When the user asks for a dashboard: describe a Simple XML dashboard (inputs, panels as ordinary searches, layout) and publish it in one compile call that checks every search and the render. | dashboard name • description • primary indexes • time picker (yes/no) • default range • form inputs • panels (free-form) • visualisation preferences • drilldown and refresh |
 | **Improve a Simple XML dashboard** | `modifies-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe`, `audit` | Diagnose anti-patterns in pasted Simple XML (missing inputs, slow SPL, bad viz choices) and apply a validated rewrite to the existing dashboard. | dashboard name • problem (performance, errors, layout, inputs, migration) • existing XML (pasted) • what must stay |
 | `ATT&CK Tactic Hunt — Technique Coverage Dashboard` (requires Splunk Security Essentials) | `creates-objects`, `dashboard-output`, `dashboard-xml`, `spl`, `iterative`, `splunk-cloud-safe`, `soc`, `siem`, `mitre`, `threat-hunting`, `coverage-gap` | In preview (visible to administrators). For a chosen MITRE ATT&CK tactic and techniques over a data source, ground detection logic in Splunk Security Essentials and build one Simple XML dashboard with a per-technique evidence panel, a technique rollup and a combined timeline. Zero-evidence tiles are neutral, never green; fixed-window demo datasets are re-anchored to the data's active period. | hunt or dashboard name (blank: auto-named `*_aiworkbench`) • tactic • techniques (blank: proposed from SSE) • primary index • sourcetype (optional) • time picker • default range • theme • zero-evidence policy (ask, broaden, drop, show neutral) • zero-tile colour |
 
-> Dashboard Studio (JSON) is in preview: see [§3.3.1](#331-dashboard-studio).
+> Dashboard Studio (JSON) is in preview: see [§3.3.12](#3312-dashboard-studio-in-preview).
 
 ##### Build a Simple XML dashboard: workflow detail
 
@@ -506,12 +886,12 @@ builder and `splunk_create_dashboard_xml` are retired for every agent template.
 - **Naming:** uses the hunt name as given; when blank, proposes a `*_aiworkbench` view name and confirms before creating.
 - **Time defaults (all Simple XML):** the dashboard validator rejects two traps in a time input's default: a slashed date such as `08/20/2018:00:00:00` (rejected by Splunk's time parser in non-US locales) and a bare epoch such as `1534723200` (shown in the picker but not bound to the time tokens, so panels return nothing). Use ISO 8601 (`2018-08-20T00:00:00`), a relative time (`-24h`) or `0`.
 
-#### 3.2.4 Alerts and reports
+#### 3.3.4 Alerts and reports
 
 | Agent template | Tags | Short description | Question-text inputs |
 |---|---|---|---|
-| **Build / improve an alert** | `creates-objects`, `alert-output`, `dashboard-output`, `spl`, `iterative`, `splunk-cloud-safe`, `requires-power-user` | Design a scheduled alert (cron, throttle, severity, email). With **Also build a proof dashboard** on, it also ships a companion diagnostic dashboard, so on-call has one click from email to investigation. Requires the `power` or `admin` role. | alert name • dashboard name • trigger condition • cadence (cron) • time window • severity • email • throttle period • indexes, sources, sourcetypes |
-| **Build / improve a report** | `creates-objects`, `report-output`, `spl`, `single-pass`, `splunk-cloud-safe` | Design or improve a Splunk report (a saved search shown as a report), run it to prove it returns rows, and create it. | report name • question it answers • audience • visualisation • schedule • time range per run • indexes and sourcetypes • sharing scope |
+| **Build / improve an alert** | `creates-objects`, `alert-output`, `dashboard-output`, `spl`, `iterative`, `splunk-cloud-safe`, `requires-power-user` | When the user asks for an alert: design a scheduled alert (cron, throttle, severity, email). With **Also build a proof dashboard** on, it also ships a companion diagnostic dashboard, so on-call has one click from email to investigation. Requires the `power` or `admin` role. | alert name • dashboard name • trigger condition • cadence (cron) • time window • severity • email • throttle period • indexes, sources, sourcetypes |
+| **Build / improve a report** | `creates-objects`, `report-output`, `spl`, `single-pass`, `splunk-cloud-safe` | When the user asks for a report: design or improve a Splunk report (a saved search shown as a report), run it to prove it returns rows, and create it. | report name • question it answers • audience • visualisation • schedule • time range per run • indexes and sourcetypes • sharing scope |
 
 ##### Build / improve an alert: workflow detail
 
@@ -529,7 +909,7 @@ builder and `splunk_create_dashboard_xml` are retired for every agent template.
 - **Output artifacts:** 1 report ([saved search](./knowledge-layer.md#saved-searches-and-alerts)). A proof dashboard only when the user asks for one.
 - **Output style:** single pass; real figures from the validating run.
 
-#### 3.2.5 Knowledge objects
+#### 3.3.5 Knowledge objects
 
 | Agent template | Tags | Short description | Question-text inputs |
 |---|---|---|---|
@@ -551,7 +931,7 @@ builder and `splunk_create_dashboard_xml` are retired for every agent template.
 - **Output artifacts:** stanzas and test SPL. Nothing is created in Splunk.
 - **Output style:** the regex is always validated; stanzas in `ini` blocks.
 
-#### 3.2.6 Data onboarding
+#### 3.3.6 Data onboarding
 
 | Agent template | Tags | Short description | Question-text inputs |
 |---|---|---|---|
@@ -574,7 +954,7 @@ builder and `splunk_create_dashboard_xml` are retired for every agent template.
 - **Output artifacts:** a downloadable package of four apps (not installed into Splunk), a Data Quality Score, and the drafted stanzas in chat.
 - **Licensing and fallbacks:** below Professional the generate, validate and score tools refuse with a licence message; the drafted stanzas still appear in chat. On Splunk Cloud the validators report `spec_available=false`, because the `.conf.spec` files cannot be read there.
 
-#### 3.2.7 Visualisation, correlation, enrichment
+#### 3.3.7 Visualisation, correlation, enrichment
 
 | Agent template | Tags | Short description | Question-text inputs |
 |---|---|---|---|
@@ -600,7 +980,7 @@ builder and `splunk_create_dashboard_xml` are retired for every agent template.
 - **Tools invoked:** `splunk_run_search`.
 - **Output artifacts:** enrichment configuration and SPL for you to apply. Nothing is created in Splunk.
 
-#### 3.2.8 Authoring family
+#### 3.3.8 Authoring family
 
 Two agent templates let users write their own private agents in plain
 language. They were renamed to **Create your own agent** and **Update your own
@@ -627,7 +1007,7 @@ created by the system, and offered to every user.
 - **Output artifacts:** 1 updated private agent in the same KV store collection; sharing and owner are preserved by the server.
 - **Output style:** never changes what the user did not ask to change.
 
-#### 3.2.9 AI Toolkit family
+#### 3.3.9 AI Toolkit family
 
 The AI Toolkit agent templates need the Splunk AI Toolkit (`Splunk_ML_Toolkit`).
 Every agent template whose name starts with `AI Toolkit –` declares it: version
@@ -765,7 +1145,7 @@ snapshot with TrackMe feed health. **AI Toolkit – CDTSM Predictive Alerting**
 also creates a scheduled alert with `splunk_create_alert`; it fires when the
 forecast crosses the threshold.
 
-#### 3.2.10 Troubleshooting and investigation
+#### 3.3.10 Troubleshooting and investigation
 
 | Agent template | Categories | Tags | Short description | Question-text inputs |
 |---|---|---|---|---|
@@ -791,7 +1171,7 @@ template.
 - **Output artifacts:** the investigation summary, 1 dashboard when the switch is on (on by default), and saved searches only on request.
 - **Output style:** nothing invented; hypotheses ranked by evidence; the "checked clean" list names the tool call behind each line.
 
-#### 3.2.11 ITSI: episode root cause
+#### 3.3.11 ITSI: episode root cause
 
 `ITSI — Root-cause an episode` needs ITSI (`SA-ITOA`), the `itsi_rca`
 capability and the `itsi-rca` feature (both Enterprise). It carries the tag
@@ -808,14 +1188,12 @@ capability and the `itsi-rca` feature (both Enterprise). It carries the tag
 - **Tools invoked:** `itsi_get_episode`, `itsi_get_entity`, `itsi_get_service`, `itsi_get_kpi_search`, `splunk_run_search`, `trackme_health_for_indexes` (optional), `itsi_list_neaps`.
 - **Output artifacts:** a root-cause analysis. Nothing is created in Splunk.
 
-### 3.3 Stage: `draft`
-
-Agent templates in preview are not offered to end users. Admins see them in
+**Agents in preview (`draft`).** Agent templates in preview are not offered to end users. Admins see them in
 the **Draft** group of the **Agents** tab. They are in preview because the
 underlying pipeline still has known failure modes (Dashboard Studio) or
 because they need more hardening before release.
 
-#### 3.3.1 Dashboard Studio
+#### 3.3.12 Dashboard Studio (in preview)
 
 The Dashboard Studio JSON agent template was retired in 2.7.6, with the Studio JSON builder
 it used (§4.9.3). Dashboard Studio dashboards are built by the **Build a Dashboard Studio
@@ -839,7 +1217,7 @@ for Dashboard Studio, the result says so and nothing is built.
 - **Tools invoked:** `splunk_dashboard_context`, `splunk_compile_dashboard`.
 - **Output artifacts:** 1 Dashboard Studio [dashboard](./knowledge-layer.md#dashboards).
 
-#### 3.3.2 Enterprise Security (ES) family
+#### 3.3.13 Enterprise Security (ES) family (in preview)
 
 All nine ES agent templates need Enterprise Security
 (`SplunkEnterpriseSecuritySuite`), carry `required_capability =
@@ -908,12 +1286,12 @@ first, and [`read-only-by-default-soc`](./skills.md#read-only-by-default-soc).
 - **Workflow phases:** (1) ground; (2) read the rule with `es_get_correlation_search`; (3) firing history over 30 days by hour, day, source, user and destination; (4) disposition split where recorded; (5) sample 5 recent notables with asset and identity context; (6) propose up to 3 tuning options (suppression, allow-list, severity change), each with an estimated reduction; (7) never change the rule; the analyst applies the change.
 - **Output artifacts:** tuning proposals. Nothing is changed.
 
-#### 3.3.3 ITSI family
+#### 3.3.14 ITSI family (in preview)
 
 There are eight ITSI agent templates. All need ITSI (`SA-ITOA`). The two
 operational ones are gated on `itsi_rca` and the `itsi-rca` feature:
-`ITSI — Root-cause an episode` (§3.2.11) and
-`ITSI — Automatic Root Cause Analysis` (§3.4.4). The six below are in preview,
+`ITSI — Root-cause an episode` (§3.3.11) and
+`ITSI — Automatic Root Cause Analysis` (§3.3.20). The six below are in preview,
 carry `required_capability = security_workflows` (Enterprise) and the category
 `service-management`. They are read-only by default; `itsi_update_episode`
 runs only after the user confirms, and when TrackMe is installed they separate
@@ -958,7 +1336,7 @@ runs only after the user confirms, and when TrackMe is installed they separate
 - **Workflow phases:** (1) ground; (2) `itsi_get_entity`; (3) its services; (4) KPI exposure; (5) recent KPI values for the entity over 6 hours; (6) feed health; (7) deliver the entity metadata, services, KPI exposure, recent values and caveats.
 - **Output artifacts:** an entity snapshot. Nothing is changed.
 
-#### 3.3.4 TrackMe family
+#### 3.3.15 TrackMe family (in preview)
 
 All six TrackMe agent templates need TrackMe (`trackme`), some together with
 ITSI or Enterprise Security. They carry no licence tag, and the `trackme_*`
@@ -1004,7 +1382,7 @@ need `security_workflows` (Enterprise) for those calls.
 - **Workflow phases:** (1) `splunk_get_version`; (2) a sanity search over the last hour; (3) tracked; (4) CIM compliance (flag below 80 percent); (5) latency against a budget for the purpose; (6) identity card; (7) anomalies over 24 hours; (8) deliver a yes/no scorecard with one action per failed check.
 - **Output artifacts:** a scorecard. Nothing is changed.
 
-#### 3.3.5 Fraud Command Center
+#### 3.3.16 Fraud Command Center (in preview)
 
 **Fraud Command Center** (`required_capability = fraud_analytics` and the
 `fraud-analytics` feature, both Enterprise) generates the fraud team's
@@ -1016,12 +1394,10 @@ cannot see. Panels that cannot be filled are removed rather than left empty. It
 is in preview because the behavioural ranking panel needs profiles to exist in
 the estate.
 
-### 3.4 Other agent templates
+**Other operational agents.** These are described more briefly. Each entry
+says what the agent template does and what it creates in Splunk.
 
-These operational agent templates are not described in §3.2. Each entry says
-what the agent template does and what it creates in Splunk.
-
-#### 3.4.1 Explain a SPL search
+#### 3.3.17 Explain a SPL search
 
 **Explain a SPL search** explains an existing search: pasted SPL, a saved
 search, a whole dashboard or one panel. It grounds every claim in this Splunk
@@ -1038,7 +1414,7 @@ private commented copy of the search as a
 [saved search](./knowledge-layer.md#saved-searches-and-alerts). Dashboard Studio
 sources are not supported. It sets `allowed_tools`.
 
-#### 3.4.2 CIM Coverage Audit
+#### 3.3.18 CIM Coverage Audit
 
 **CIM Coverage Audit** (`required_capability = data_onboarding`, Professional)
 answers how much of a CIM data model dataset an existing sourcetype covers, and
@@ -1054,7 +1430,7 @@ and creates nothing in Splunk. It declares no dependent app and sets
 `allowed_tools`. When the licence does not cover the remediation part, the audit
 returns the diagnosis only.
 
-#### 3.4.3 Cribl Stream and Edge Processor data-quality checks
+#### 3.3.19 Cribl Stream and Edge Processor data-quality checks
 
 **Cribl Stream → Splunk data-quality check** and **Edge Processor → Splunk
 data-quality check** cover feeds that a pre-processor fronts. There, a feed can
@@ -1073,7 +1449,7 @@ pipeline-level or component-level, never per feed. With the proof switch on
 (on by default) it builds a [dashboard](./knowledge-layer.md#dashboards) with
 `splunk_compile_dashboard`. Both are open on every tier.
 
-#### 3.4.4 `ITSI — Automatic Root Cause Analysis`
+#### 3.3.20 `ITSI — Automatic Root Cause Analysis`
 
 `ITSI — Automatic Root Cause Analysis` needs ITSI, the `itsi_rca` capability and
 the `itsi-rca` feature (both Enterprise). The model narrates a deterministic
@@ -1089,7 +1465,7 @@ self-contained report that becomes the episode comment or email
 [`monitoring-self-health`](./skills.md#monitoring-self-health),
 [`rca-probable-cause-language`](./skills.md#rca-probable-cause-language) and others.
 
-#### 3.4.5 Generic Alert Triage
+#### 3.3.21 Generic Alert Triage
 
 **Generic Alert Triage** (`security_workflows`, Enterprise) triages any native
 Splunk alert unattended, without Enterprise Security. It extracts indicators,
@@ -1100,7 +1476,7 @@ context lowers the confidence and is listed. It never contains or changes
 anything; it emits the structured investigation result, which the unattended
 runner records. Its finding shape is `single_event`.
 
-#### 3.4.6 ES Notable Triage
+#### 3.3.22 ES Notable Triage
 
 **ES Notable Triage** (`security_workflows`, Enterprise; needs Enterprise
 Security) triages one notable unattended. It resolves asset, identity and risk
@@ -1111,7 +1487,7 @@ disposition, as the action allow-list permits
 ([records in other apps](./knowledge-layer.md#records-in-other-apps)). It never
 closes the notable and never takes containment action.
 
-#### 3.4.7 ServiceNow and security incident agent templates
+#### 3.3.23 ServiceNow and security incident agent templates
 
 These 14 agent templates need the `servicenow` feature (Professional edition or
 higher, and the feature on the licence). They create, update or look up records
@@ -1130,7 +1506,7 @@ See [the ServiceNow guide](../integrations/servicenow.md).
 - **Security Incident from ES Notable**, **Security Incident from Splunk Alert** and **Security Incident from ITSI Episode**: create or update a ServiceNow security incident (`sn_si_incident`) and write its number back. The ES and ITSI ones need Enterprise Security or ITSI. They run only when an admin has assigned them to the Org or BU.
 - **Security Closed-Incident: Create New**, **Security Closed-Incident: Reopen** and **Security Closed-Incident: Suppress**: the same three override runbooks for security incidents, also admin-assigned. A reopen reads the state back and falls back to a new linked incident when ServiceNow refused it.
 
-#### 3.4.8 MCP Example: Read-only Health Check
+#### 3.3.24 MCP Example: Read-only Health Check
 
 **MCP Example: Read-only Health Check** is a reference agent published to MCP,
 so the app's MCP server always has something to list and run. It runs
@@ -1138,7 +1514,7 @@ unattended and read-only: it checks which indexes receive data and how recent
 the newest event is, counts recent errors in `_internal`, and returns a short
 health verdict. It creates nothing. See [the MCP server guide](./mcp-server.md).
 
-#### 3.4.9 Adjutant AI Behaviour Analysis
+#### 3.3.25 Adjutant AI Behaviour Analysis
 
 **Adjutant AI Behaviour Analysis** (`ai_activity_dashboard`, Enterprise; for
 admins) analyses the app's own agent activity from the OCSF telemetry it emits:
@@ -1148,7 +1524,7 @@ emitted events; an empty class means "not emitted in this window", never "all
 clear". It points to the shipped Behaviour dashboard for the interactive view.
 See [the auditing guide](../security/auditing.md).
 
-#### 3.4.10 Integration agent templates
+#### 3.3.26 Integration agent templates
 
 **ServiceNow Sync (mapping-driven)** and **Cisco ASA Policy Ingestion
 (mapping-driven)** are templates an admin clones and parameterises to run on a
@@ -1159,7 +1535,7 @@ needs the Enterprise `data_integration` capability (§3.0). Both declare an
 - **ServiceNow Sync (mapping-driven)** loads the mapping named in its contract, checks each resource for schema drift and applies the mapping's drift policy, reads the resource, and hands the batch to `splunk_writer`, which applies the mapping and lands the records in the declared destinations, such as a [KV store collection](./knowledge-layer.md#kv-store-collections). The model never changes the mapping or transforms records itself; a drift proposal waits for a human.
 - **Cisco ASA Policy Ingestion (mapping-driven)** (also `data_onboarding`, Professional) reads approved ASA configurations server side, parses, normalises and expands them with deterministic tools, and stores the vendor-neutral policy snapshot in an index and a [KV store collection](./knowledge-layer.md#kv-store-collections). It is read-only towards the device and never echoes configuration text.
 
-#### 3.4.11 Fraud family
+#### 3.3.27 Fraud family
 
 The fraud agent templates carry `required_capability = fraud_analytics` and the
 `fraud-analytics` feature (both Enterprise), except **Behavioral Profile
@@ -1168,7 +1544,7 @@ Builder**, which carries no licence tag. They
 first, resolve entities before scoring them
 ([`fraud-entity-resolution`](./skills.md#fraud-entity-resolution)), and check
 feed health before trusting a quiet queue. **Fraud Command Center** is in
-preview (§3.3.5).
+preview (§3.3.16).
 
 - **Fraud Data Coverage Audit** grades which of nine fraud use cases the estate can support today, from real events: ready, partial or blocked per use case, with the limiting factor, a joinability finding, a feed and ingestion verdict and a gap plan. It runs `splunk_audit_fraud_readiness`, which stores its verdicts in a readiness [lookup](./knowledge-layer.md#lookups), and builds a fixed-structure [dashboard](./knowledge-layer.md#dashboards) every run.
 - **Fraud Rule Builder** turns a plain-language fraud pattern into a validated weighted risk rule, its thresholded notable rule and a companion diagnostic dashboard, compiled with `splunk_compile_dashboard`. It proves a known positive before handover. The rules come back as reviewable SPL and disabled saved-search stanzas; nothing is enabled or scheduled until a human does it.
@@ -1178,7 +1554,121 @@ preview (§3.3.5).
 - **Benefits and Claims Triage** is the public-sector variant: every conclusion is replayable, there is never a verdict from one indicator, and typology labels are left to the investigator.
 - **Behavioral Profile Builder** turns one sentence into a behavioural profile: an indicator, a proportionally scored anomaly rule, a ranked entity view and rule-health checks, including a check for a dead feed. It uses pure SPL unless the AI Toolkit is present. The searches come back disabled for review.
 
-### 3.5 Skills and prompt assembly
+### 3.4 Tag index
+
+Every tag on a shipped agent, with the agents that carry it. Tags describe how an agent behaves (`read-only`, `creates-objects`, `triggered`, `gated`) as well as what it is about, so they are an index rather than the grouping: §3.2 groups by use case.
+
+<!-- generated:agent-tags (scripts/gen_knowledge_docs.ts; do not edit) -->
+99 tags on the 93 shipped agents.
+
+| Tag | Agents |
+|---|---|
+| `admin` | Adjutant AI Behaviour Analysis |
+| `admin-assigned` | Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress |
+| `agent-telemetry` | Adjutant AI Behaviour Analysis |
+| `alert` | AI Toolkit – CDTSM Predictive Alerting |
+| `alert-output` | Build / improve an alert; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Outlier ALERT + diagnostic dashboard |
+| `anomaly` | AI Toolkit – Multi-field anomaly detection; AI Toolkit – CDTSM Anomaly Detection; TrackMe — Event-count anomaly deep dive |
+| `attack` | MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security |
+| `audit` | Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Audit & refresh an existing ML use case |
+| `behavioural-analytics` | Behavioral Profile Builder |
+| `cdtsm` | AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting |
+| `change-forensics` | Change Forensics: what changed before it broke |
+| `cim` | TrackMe — ES detection data-readiness check; TrackMe — Onboard a new data source |
+| `cisco` | Cisco ASA Policy Ingestion (mapping-driven) |
+| `classification` | AI Toolkit – Smart prediction (categorical or numeric) |
+| `cluster` | AI Toolkit – Smart clustering |
+| `cmdb` | ServiceNow CMDB Lookup & Enrichment |
+| `coverage-audit` | Fraud Data Coverage Audit |
+| `coverage-gap` | ES — Detection coverage gap analysis; TrackMe — ES detection data-readiness check; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `creates-objects` | Build a SPL search; Explain a SPL search; Build a Simple XML dashboard; Build / improve an alert; Build / improve a report; Build / improve a lookup; Build / improve a field extraction; Data onboarding helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Create your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `dashboard` | Fraud Command Center |
+| `dashboard-output` | Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `dashboard-xml` | Build a Simple XML dashboard; Improve a Simple XML dashboard; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `data-readiness` | Fraud Data Coverage Audit |
+| `detection-engineering` | Fraud Rule Builder |
+| `draft` | Fraud Command Center |
+| `enrichment` | ServiceNow CMDB Lookup & Enrichment |
+| `entity-resolution` | Fraud Ring Mapper |
+| `episode` | ITSI — Root-cause an episode; ITSI — Episode triage queue summary |
+| `es` | ES Notable Triage; ServiceNow Incident from ES Notable; Security Incident from ES Notable; Fraud Notable Triage (Enterprise Security) |
+| `event` | ServiceNow Incident / Event Raise |
+| `extraction-output` | Build / improve a field extraction; Data enrichment helper |
+| `feed-health` | TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source |
+| `firewall` | Cisco ASA Policy Ingestion (mapping-driven) |
+| `forecast` | AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Predictive Alerting |
+| `fraud` | Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Fraud Command Center |
+| `gated` | ServiceNow Incident / Event Raise; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; ServiceNow Closed-Incident: Suppress; Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress |
+| `generation` | Fraud Command Center |
+| `guardrail` | General |
+| `health-timeline` | ITSI — Service health timeline |
+| `impact` | ITSI — Impact analysis |
+| `incident` | ServiceNow Incident / Event Raise; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; ServiceNow Closed-Incident: Suppress |
+| `integration` | ServiceNow Sync (mapping-driven); Cisco ASA Policy Ingestion (mapping-driven) |
+| `iterative` | Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Entity health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; Create your own agent; Update your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `itsi` | ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — ITSI KPI root-cause assistant; ServiceNow Incident from ITSI Episode; Security Incident from ITSI Episode |
+| `kpi` | ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Entity health check; TrackMe — ITSI KPI root-cause assistant |
+| `lateral-movement` | ES — Lateral movement check |
+| `llm-mediated-authoring` | Create your own agent; Update your own agent |
+| `lookup-output` | Build / improve a lookup; Data enrichment helper |
+| `MCPready` | MCP Example: Read-only Health Check |
+| `metric-aware` | Data troubleshooting helper; Investigation |
+| `mitre` | ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `ml` | AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Audit & refresh an existing ML use case |
+| `mltk` | AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Audit & refresh an existing ML use case |
+| `model-output` | AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard |
+| `modifies-objects` | Improve an existing SPL; Improve a Simple XML dashboard; Audit & refresh an existing ML use case; Update your own agent |
+| `multi-app` | AI Toolkit – Bring your own ONNX model (score in Splunk); TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check |
+| `network-policy` | Cisco ASA Policy Ingestion (mapping-driven) |
+| `notable` | ES — Triage a notable; ES — Daily SOC handoff summary |
+| `ocsf` | Adjutant AI Behaviour Analysis |
+| `onboarding` | Data onboarding helper; TrackMe — Onboard a new data source |
+| `outlier` | AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – Outlier ALERT + diagnostic dashboard |
+| `override-runbook` | ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; ServiceNow Closed-Incident: Suppress; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress |
+| `phishing` | ES — Phishing email triage |
+| `playbook-output` | Create your own agent; Update your own agent |
+| `prediction` | AI Toolkit – Smart prediction (categorical or numeric) |
+| `pretrained` | AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting |
+| `preview` | MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security |
+| `profiling` | Behavioral Profile Builder |
+| `public-sector` | Benefits and Claims Triage |
+| `rba` | Fraud Rule Builder |
+| `read-mostly` | Explain a SPL search |
+| `read-only` | General; Default; Data visualization helper; Data correlation helper; AI Toolkit – Stats vs ML decision helper; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; Change Forensics: what changed before it broke; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; Generic Alert Triage; ES Notable Triage; ServiceNow CMDB Lookup & Enrichment; MCP Example: Read-only Health Check; Adjutant AI Behaviour Analysis; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage |
+| `reference` | Generic Alert Triage; ES Notable Triage; MCP Example: Read-only Health Check |
+| `report-output` | Build / improve a report |
+| `requires-admin` | Data onboarding helper |
+| `requires-power-user` | Build / improve an alert; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Outlier ALERT + diagnostic dashboard |
+| `review-required` | Fraud Rule Builder; Behavioral Profile Builder; Fraud Command Center |
+| `ring` | Fraud Ring Mapper |
+| `risk` | ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Daily SOC handoff summary |
+| `router` | Default |
+| `saved-search-output` | Build a SPL search; Improve an existing SPL; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command) |
+| `security` | Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress |
+| `servicenow` | ServiceNow CMDB Lookup & Enrichment; ServiceNow Incident / Event Raise; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; ServiceNow Closed-Incident: Suppress; Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress; ServiceNow Sync (mapping-driven) |
+| `siem` | ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; TrackMe — ES detection data-readiness check; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `single-pass` | Build / improve a report; Build / improve a lookup; Build / improve a field extraction; Data onboarding helper; Data visualization helper; Data correlation helper; Data enrichment helper; AI Toolkit – Stats vs ML decision helper; ES — Daily SOC handoff summary; ITSI — Episode triage queue summary; TrackMe — Morning data-health check; TrackMe — Onboard a new data source |
+| `sir` | Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress |
+| `soc` | ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `spl` | Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Data visualization helper; Data correlation helper; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `splunk-cloud-safe` | General; Default; Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Build / improve a lookup; Build / improve a field extraction; Data onboarding helper; Data visualization helper; Data correlation helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; Create your own agent; Update your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Generic Alert Triage; MCP Example: Read-only Health Check; Adjutant AI Behaviour Analysis; Fraud Data Coverage Audit |
+| `threat-hunting` | ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `threat-intel` | ES — Triage a notable; ES — Investigate an IOC; ES — Phishing email triage; ES — Daily SOC handoff summary |
+| `topology` | ITSI — Diagnose service degradation; ITSI — Impact analysis |
+| `trackme` | TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source |
+| `triage` | Generic Alert Triage; ES Notable Triage; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage |
+| `triggered` | Change Forensics: what changed before it broke; ITSI — Root-cause an episode; Generic Alert Triage; ES Notable Triage; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; ServiceNow Closed-Incident: Suppress; Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress; MCP Example: Read-only Health Check; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder |
+| `troubleshoot` | Data troubleshooting helper; TrackMe — Empty-result investigator |
+| `unattended` | Change Forensics: what changed before it broke; Generic Alert Triage; ES Notable Triage; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; MCP Example: Read-only Health Check; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage |
+| `workload` | TrackMe — Morning data-health check |
+| `write` | ServiceNow Incident / Event Raise; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode |
+<!-- /generated:agent-tags -->
+
+---
+
+### 3.5 Default skill catalogue
+
+The full catalogue of the skills that ship, with the agents that include each one, is the [skills page](./skills.md). This section explains what a skill is and how it becomes part of a prompt.
 
 **Skills** are reusable rules ("do it correctly" prose) that agent templates
 include through `includes_skills`. A rule that many agent templates need, such
@@ -2109,7 +2599,7 @@ an index the caller cannot.
 | Tool | Tags | Description |
 |---|---|---|
 | `splunk_generate_conf_package` | `write`, `creates-objects`, `package-output`, `onboarding` | Assembles the four-app configuration package for a sourcetype and returns a download (`kind: "conf_package"` with a `download_id`; the link expires after about an hour). Changes nothing in Splunk. |
-| `splunk_check_ingest_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cross-cutting` | Per-sourcetype ingestion and parsing errors from `index=_internal`, read as the system user: timestamp parse failures, timestamps outside the accepted window, truncation, line-breaking warnings. Returns a verdict per sourcetype (`ok \| warnings \| errors`) with counts, a sample message, an overall verdict and a caveat: parsing logs live on the indexers and some are throttled, so a clean result is necessary but not sufficient. |
+| `splunk_check_ingest_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cross-cutting` | Per-sourcetype ingestion and parsing errors from `index=_internal`, read as the system user: timestamp parse failures, timestamps outside the accepted window, truncation, line-breaking warnings. Returns a verdict per sourcetype (`ok \| warnings \| errors`) with counts, a sample message, an overall verdict and a caveat: parsing logs live on the indexers and some are throttled, so a clean result is necessary but not sufficient. As of 2.8.0 a user who is not an administrator can check only the indexes and sourcetypes in their own searchable index list, must be assigned to an Organisation, and gets the counts and verdicts without the raw log lines; every check is written to the audit log. |
 | `splunk_check_cribl_ingest_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cribl`, `cross-cutting` | Cribl Stream upstream check. Reads the Cribl monitoring index (set in `itmip_ai_workbench.conf`, `[cribl] cribl_monitoring_index`) as the system user over a bounded window, optionally for one pipeline, source or sourcetype. Returns counts of timestamp, parsing and data-loss problems and throughput. Read `status` first: `clean` / `clean_with_warnings` (events seen), `silent` (no Cribl events: unverified, not clean) or `not_configured` (forwarding not set up). Pipeline-level, not per event. |
 | `splunk_check_edge_processor_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `edge-processor`, `cross-cutting`, `splunk-cloud-safe` | Splunk Edge Processor upstream check, the counterpart of the Cribl check. Reads the Edge Processor metrics index (set in `itmip_ai_workbench.conf`, `[edge_processor]`) as the system user with `\| mstats` over a bounded window. Returns throughput, drops, destination errors and queue signals with the same `status` values. Edge Processor stamps no source field on events, so the signal covers a whole instance or dataset, never a single feed. |
 | `splunk_check_extraction_completeness` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cross-cutting`, `splunk-cloud-safe` | For one index and sourcetype: are trailing fields of large events silently not extracted because automatic search-time extraction stops at the effective `[kv] maxchars` limit? Reads the effective limits live (an unreadable limit refuses the scan), profiles event lengths, and for each named critical field compares extraction below and above the limit. Runs as the caller. Verdicts: `clean`, `ingest_truncated`, `extraction_truncated`, `at_risk`, `not_applicable_index_time`, `two_bucket_refused`; each names its cause, and remediation is ordered by what this deployment can do. |
@@ -2434,7 +2924,7 @@ Agent template names are quoted exactly as the app shows them.
 | Build a Simple XML dashboard | `dashboards-compiler`, `splunk-core`, `knowledge-objects`, `visualizations` | `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_revise_dashboard` |
 | Improve a Simple XML dashboard | any | none named |
 | Build a Dashboard Studio dashboard | `dashboards-compiler` | `splunk_dashboard_context`, `splunk_compile_dashboard` |
-| Build / improve an alert | any | `splunk_get_version`, `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_route_tools`, `splunk_route_knowledge`, `splunk_search_knowledge`, `splunk_get_knowledge_entry`, `splunk_run_search`, `splunk_term_check`, `splunk_validate_full_range`, `splunk_metadata`, `splunk_walklex`, `splunk_list_indexes`, `splunk_list_saved_searches`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_list_visualizations`, `splunk_check_ml_capabilities`, `splunk_create_saved_search`, `splunk_update_saved_search`, `splunk_create_alert`, `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_get_visualization_docs` |
+| Build / improve an alert | any | `splunk_get_version`, `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_route_tools`, `splunk_route_knowledge`, `splunk_search_knowledge`, `splunk_get_knowledge_entry`, `splunk_run_search`, `splunk_term_check`, `splunk_validate_full_range`, `splunk_metadata`, `splunk_walklex`, `splunk_list_indexes`, `splunk_list_saved_searches`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_list_visualizations`, `splunk_check_ml_capabilities`, `splunk_create_saved_search`, `splunk_update_saved_search`, `splunk_create_alert`, `splunk_compile_dashboard`, `splunk_revise_dashboard`, `splunk_dashboard_context`, `splunk_get_visualization_docs` |
 | Build / improve a report | any | `splunk_run_search`, `splunk_create_saved_search`, `splunk_update_saved_search` |
 | Build / improve a lookup | any | none named |
 | Build / improve a field extraction | any | none named |
@@ -2446,7 +2936,7 @@ Agent template names are quoted exactly as the app shows them.
 | Data visualization helper | any | none named |
 | Data correlation helper | any | none named |
 | Data enrichment helper | any | none named |
-| AI Toolkit – Smart outlier detection (single metric) | any | `splunk_get_version`, `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_route_tools`, `splunk_route_knowledge`, `splunk_search_knowledge`, `splunk_get_knowledge_entry`, `splunk_run_search`, `splunk_term_check`, `splunk_validate_full_range`, `splunk_metadata`, `splunk_walklex`, `splunk_list_indexes`, `splunk_list_saved_searches`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_list_visualizations`, `splunk_check_ml_capabilities`, `splunk_create_saved_search`, `splunk_update_saved_search`, `splunk_create_alert`, `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_get_visualization_docs`, `splunk_list_apps`, `splunk_run_saved_search_by_name`, `splunk_share_mltk_model_globally`, `splunk_proof_snapshot` |
+| AI Toolkit – Smart outlier detection (single metric) | any | `splunk_get_version`, `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt`, `splunk_route_tools`, `splunk_route_knowledge`, `splunk_search_knowledge`, `splunk_get_knowledge_entry`, `splunk_run_search`, `splunk_term_check`, `splunk_validate_full_range`, `splunk_metadata`, `splunk_walklex`, `splunk_list_indexes`, `splunk_list_saved_searches`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_list_visualizations`, `splunk_check_ml_capabilities`, `splunk_create_saved_search`, `splunk_update_saved_search`, `splunk_create_alert`, `splunk_compile_dashboard`, `splunk_revise_dashboard`, `splunk_dashboard_context`, `splunk_get_visualization_docs`, `splunk_list_apps`, `splunk_run_saved_search_by_name`, `splunk_share_mltk_model_globally`, `splunk_proof_snapshot` |
 | AI Toolkit – Multi-field anomaly detection | any | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` |
 | AI Toolkit – Smart forecasting | any | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` |
 | AI Toolkit – CDTSM Smart Forecasting | any | `splunk_compile_dashboard`, `splunk_route_tools`, `splunk_run_search`, `splunk_proof_snapshot`, `splunk_dashboard_context` |
@@ -2471,6 +2961,9 @@ Agent template names are quoted exactly as the app shows them.
 | ES — Detection coverage gap analysis | any | none named |
 | ES — Daily SOC handoff summary | any | none named |
 | ES — Tune a noisy correlation search | any | none named |
+| MITRE ATT&CK: turn an ESCU detection into a search for your data | any | `splunk_list_saved_searches`, `splunk_get_saved_search`, `splunk_run_search`, `splunk_dashboard_context`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_create_saved_search`, `splunk_create_alert` |
+| MITRE ATT&CK: coverage without Enterprise Security | any | `sse_check_prerequisites`, `sse_list_content`, `sse_get_detection`, `splunk_list_saved_searches`, `splunk_get_saved_search`, `splunk_run_search`, `splunk_dashboard_context` |
+| Change Forensics: what changed before it broke | any | `change_timeline`, `change_activation`, `change_detail`, `change_score`, `run_splunk_search`, `splunk_check_ingest_health` |
 | ITSI — Automatic Root Cause Analysis | any | none named |
 | ITSI — Diagnose service degradation | any | none named |
 | ITSI — Root-cause an episode | any | none named |
@@ -2521,26 +3014,26 @@ Agent template names are quoted exactly as the app shows them.
 ### 5.2 Tool to agent templates
 
 <!-- generated:tool-templates (scripts/gen_knowledge_docs.ts; do not edit) -->
-80 of the 175 built-in tools are named by at least one agent template.
+83 of the 175 built-in tools are named by at least one agent template.
 
 | Tool | Agent templates that name it |
 |---|---|
 | `splunk_get_version` | Explain a SPL search; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); Fraud Data Coverage Audit |
 | `splunk_list_indexes` | Explain a SPL search; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric) |
-| `splunk_dashboard_context` | Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center |
-| `splunk_list_saved_searches` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
+| `splunk_dashboard_context` | Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center |
+| `splunk_list_saved_searches` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security |
 | `splunk_review_spl` | Improve an existing SPL |
 | `splunk_verify_equivalence` | Improve an existing SPL |
-| `splunk_get_saved_search` | Explain a SPL search |
-| `splunk_list_lookups` | Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
-| `splunk_get_lookup_sample` | Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
+| `splunk_get_saved_search` | Explain a SPL search; MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security |
+| `splunk_list_lookups` | Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data |
+| `splunk_get_lookup_sample` | Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data |
 | `splunk_list_macros` | Explain a SPL search |
 | `splunk_get_macro` | Explain a SPL search |
 | `splunk_list_eventtypes` | Explain a SPL search |
 | `splunk_get_eventtype` | Explain a SPL search |
 | `splunk_list_tags` | Explain a SPL search |
 | `splunk_get_tag` | Explain a SPL search |
-| `splunk_run_search` | Explain a SPL search; Build / improve an alert; Build / improve a report; CIM Coverage Audit; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Fraud Rule Builder; Behavioral Profile Builder |
+| `splunk_run_search` | Explain a SPL search; Build / improve an alert; Build / improve a report; CIM Coverage Audit; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security; Fraud Rule Builder; Behavioral Profile Builder |
 | `splunk_metadata` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_walklex` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_validate_full_range` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
@@ -2556,8 +3049,8 @@ Agent template names are quoted exactly as the app shows them.
 | `splunk_get_dashboard_xml` | Explain a SPL search |
 | `splunk_update_dashboard_xml` | Explain a SPL search |
 | `splunk_compile_dashboard` | Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Command Center |
-| `splunk_revise_dashboard` | Explain a SPL search; Build a Simple XML dashboard; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
-| `splunk_create_saved_search` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; Build / improve a report; AI Toolkit – Smart outlier detection (single metric) |
+| `splunk_revise_dashboard` | Explain a SPL search; Build a Simple XML dashboard; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `splunk_create_saved_search` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; Build / improve a report; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data |
 | `splunk_update_saved_search` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; Build / improve a report; AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_share_mltk_model_globally` | AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_list_use_case_templates` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); Investigation |
@@ -2572,12 +3065,15 @@ Agent template names are quoted exactly as the app shows them.
 | `splunk_list_visualizations` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_get_visualization_docs` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_run_saved_search_by_name` | AI Toolkit – Smart outlier detection (single metric) |
-| `splunk_create_alert` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric) |
+| `splunk_create_alert` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data |
 | `trackme_list_tenants` | Fraud Data Coverage Audit |
 | `splunk_route_tools` | Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command) |
 | `trackme_health_for_indexes` | Explain a SPL search; AI Toolkit – CDTSM Anomaly Detection |
+| `sse_check_prerequisites` | MITRE ATT&CK: coverage without Enterprise Security |
+| `sse_list_content` | MITRE ATT&CK: coverage without Enterprise Security |
+| `sse_get_detection` | MITRE ATT&CK: coverage without Enterprise Security |
 | `splunk_generate_conf_package` | CIM Coverage Audit; Data Source Onboarding (full) |
-| `splunk_check_ingest_health` | Explain a SPL search; CIM Coverage Audit; Data Source Onboarding (full); Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Investigation; Fraud Data Coverage Audit; Fraud Alert Triage |
+| `splunk_check_ingest_health` | Explain a SPL search; CIM Coverage Audit; Data Source Onboarding (full); Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Investigation; Change Forensics: what changed before it broke; Fraud Data Coverage Audit; Fraud Alert Triage |
 | `splunk_audit_fraud_readiness` | Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Command Center |
 | `fraud_risk_plan` | Fraud Rule Builder |
 | `fraud_generate_risk_rule` | Fraud Rule Builder |
@@ -2610,7 +3106,7 @@ Agent template names are quoted exactly as the app shows them.
 ### 5.3 Agent template to skills and knowledge
 
 <!-- generated:template-knowledge (scripts/gen_knowledge_docs.ts; do not edit) -->
-The app ships **90 agent templates**: 66 operational and 24 draft.
+The app ships **93 agent templates**: 68 operational and 25 draft.
 
 | Agent template | Status | Skills | Knowledge it uses | Knowledge it creates |
 |---|---|---|---|---|
@@ -2621,7 +3117,7 @@ The app ships **90 agent templates**: 66 operational and 24 draft.
 | Explain a SPL search | Operational | [general-output-style](./skills.md#general-output-style), [spl-stage-sampling](./skills.md#spl-stage-sampling), [spl-behaviour-vs-data](./skills.md#spl-behaviour-vs-data), [spl-cim-model-gaps](./skills.md#spl-cim-model-gaps), [spl-inline-comment-rules](./skills.md#spl-inline-comment-rules), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [explain-dashboard-layout](./skills.md#explain-dashboard-layout), [explain-dashboard-style](./skills.md#explain-dashboard-style), [metric-vs-event-index-aware](./skills.md#metric-vs-event-index-aware), [naming-collision-handling](./skills.md#naming-collision-handling) | [cim-data-models](./knowledge-layer.md#cim-data-models) | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | Build a Simple XML dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [dashboard-ingestion-health](./skills.md#dashboard-ingestion-health), [viz-best-fit](./skills.md#viz-best-fit), [spl-perf-priorities](./skills.md#spl-perf-priorities) | none | [dashboards](./knowledge-layer.md#dashboards) |
 | Improve a Simple XML dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-xml-discipline](./skills.md#dashboard-xml-discipline), [dashboard-xml-validation-loop](./skills.md#dashboard-xml-validation-loop), [dashboard-ingestion-health](./skills.md#dashboard-ingestion-health), [viz-best-fit](./skills.md#viz-best-fit), [spl-perf-priorities](./skills.md#spl-perf-priorities), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups) |
-| Build a Dashboard Studio dashboard | Draft | [general-output-style](./skills.md#general-output-style), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring) | none | [dashboards](./knowledge-layer.md#dashboards) |
+| Build a Dashboard Studio dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring) | none | [dashboards](./knowledge-layer.md#dashboards) |
 | Build / improve an alert | Operational | [general-output-style](./skills.md#general-output-style), [alert-companion-dashboard](./skills.md#alert-companion-dashboard), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [feed-health-verdict](./skills.md#feed-health-verdict), [dashboard-proof-required](./skills.md#dashboard-proof-required), [naming-collision-handling](./skills.md#naming-collision-handling) | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | Build / improve a report | Operational | [general-output-style](./skills.md#general-output-style), [spl-perf-priorities](./skills.md#spl-perf-priorities) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts) |
 | Build / improve a lookup | Operational | [general-output-style](./skills.md#general-output-style) | none | none |
@@ -2659,6 +3155,9 @@ The app ships **90 agent templates**: 66 operational and 24 draft.
 | ES — Detection coverage gap analysis | Draft | [general-output-style](./skills.md#general-output-style), [consult-security-knowledge-first](./skills.md#consult-security-knowledge-first), [read-only-by-default-soc](./skills.md#read-only-by-default-soc), [feed-health-verdict](./skills.md#feed-health-verdict), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop) | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | [telemetry events](./knowledge-layer.md#telemetry), [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
 | ES — Daily SOC handoff summary | Draft | [general-output-style](./skills.md#general-output-style), [consult-security-knowledge-first](./skills.md#consult-security-knowledge-first), [read-only-by-default-soc](./skills.md#read-only-by-default-soc), [feed-health-verdict](./skills.md#feed-health-verdict) | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | [telemetry events](./knowledge-layer.md#telemetry), [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
 | ES — Tune a noisy correlation search | Draft | [general-output-style](./skills.md#general-output-style), [consult-security-knowledge-first](./skills.md#consult-security-knowledge-first), [read-only-by-default-soc](./skills.md#read-only-by-default-soc), [feed-health-verdict](./skills.md#feed-health-verdict), [spl-perf-priorities](./skills.md#spl-perf-priorities) | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | [telemetry events](./knowledge-layer.md#telemetry), [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
+| MITRE ATT&CK: turn an ESCU detection into a search for your data | Draft | [general-output-style](./skills.md#general-output-style), [spl-validation-loop](./skills.md#spl-validation-loop), [spl-perf-priorities](./skills.md#spl-perf-priorities), [naming-collision-handling](./skills.md#naming-collision-handling), [hunt-evidence-honesty](./skills.md#hunt-evidence-honesty) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
+| MITRE ATT&CK: coverage without Enterprise Security | Draft | [general-output-style](./skills.md#general-output-style), [read-only-by-default-soc](./skills.md#read-only-by-default-soc), [hunt-evidence-honesty](./skills.md#hunt-evidence-honesty), [feed-health-verdict](./skills.md#feed-health-verdict) | none | [records in other apps](./knowledge-layer.md#records-in-other-apps) |
+| Change Forensics: what changed before it broke | Operational | [general-output-style](./skills.md#general-output-style), [feed-health-verdict](./skills.md#feed-health-verdict), [data-vs-service-distinction](./skills.md#data-vs-service-distinction), [rca-probable-cause-language](./skills.md#rca-probable-cause-language) | none | none |
 | ITSI — Automatic Root Cause Analysis | Operational | [general-output-style](./skills.md#general-output-style), [read-only-by-default-itops](./skills.md#read-only-by-default-itops), [kpi-data-lineage](./skills.md#kpi-data-lineage), [monitoring-self-health](./skills.md#monitoring-self-health), [data-vs-service-distinction](./skills.md#data-vs-service-distinction), [feed-health-verdict](./skills.md#feed-health-verdict), [rca-probable-cause-language](./skills.md#rca-probable-cause-language) | none | [KV store collections](./knowledge-layer.md#kv-store-collections), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
 | ITSI — Diagnose service degradation | Draft | [general-output-style](./skills.md#general-output-style), [read-only-by-default-itops](./skills.md#read-only-by-default-itops), [feed-health-verdict](./skills.md#feed-health-verdict), [data-vs-service-distinction](./skills.md#data-vs-service-distinction), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
 | ITSI — Root-cause an episode | Operational | [general-output-style](./skills.md#general-output-style), [read-only-by-default-itops](./skills.md#read-only-by-default-itops), [feed-health-verdict](./skills.md#feed-health-verdict), [data-vs-service-distinction](./skills.md#data-vs-service-distinction), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
@@ -2720,9 +3219,9 @@ The first table is generated from the shipped agent templates, skills and tools.
 <!-- generated:numbers (scripts/gen_knowledge_docs.ts; do not edit) -->
 | Surface | Count |
 |---|--:|
-| Agent templates | **90** |
-| &nbsp;&nbsp;↳ ready (`operational`) | 66 |
-| &nbsp;&nbsp;↳ in preview (`draft`) | 24 |
+| Agent templates | **93** |
+| &nbsp;&nbsp;↳ ready (`operational`) | 68 |
+| &nbsp;&nbsp;↳ in preview (`draft`) | 25 |
 | Built-in tools | **175** |
 | &nbsp;&nbsp;↳ ServiceNow tools | 17 |
 | &nbsp;&nbsp;↳ network-policy tools | 13 |
@@ -2730,7 +3229,7 @@ The first table is generated from the shipped agent templates, skills and tools.
 | Skills | **52** |
 | &nbsp;&nbsp;↳ operational | 52 |
 | &nbsp;&nbsp;↳ draft | 0 |
-| Agent template categories | 25 |
+| Agent template categories | 26 |
 | Skill categories | 15 |
 <!-- /generated:numbers -->
 

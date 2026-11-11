@@ -4,7 +4,7 @@ sidebar_position: 13
 
 # Adjutant AI: inbound MCP server (agents over MCP)
 
-**App version:** 2.7.6  ·  **Last updated:** 2026-09-22  ·  **Audience:** Splunk
+**App version:** 2.8.0  ·  **Last updated:** 2026-09-22  ·  **Audience:** Splunk
 admins publishing Adjutant AI's governed agents to other AI agents.
 
 Adjutant AI exposes a small set of tools over the Model Context Protocol so an external AI
@@ -13,7 +13,7 @@ agent, or Splunk's own MCP Server, can discover and run your governed agents wit
 report progress and return the verdict.
 
 > **Use Splunk's MCP Server.** On any estate that has **Splunk_MCP_Server ≥ 1.2**, that is the
-> route to use, and the app registers the four Adjutant tools into it automatically. It is Splunk's
+> route to use, and the app registers the Adjutant tools into it automatically. It is Splunk's
 > own supported surface, it is where an agent already looks for Splunk tools, and it gives you
 > one endpoint, one token audience and one place to govern access instead of a second server to
 > expose and maintain. The app's **standalone** endpoint is a **compatibility fallback**, for
@@ -23,7 +23,9 @@ report progress and return the verdict.
 | Tool | Args | Does |
 |---|---|---|
 | `adjutantai_list_agents` | `org_bu` (e.g. `ACME/OPS`) | Lists the agents tagged **`MCPready`** (published to MCP) that are visible to that Org/BU. |
-| `adjutantai_start_agent` | `org_bu`, `playbook_name` | Starts an agent run through unattended runs (called the Backend Ask Service in earlier documents); returns a `run_id` **immediately** (does not wait). |
+| `adjutantai_start_agent` | `org_bu`, `playbook_name` | Starts an agent run through unattended runs (called the Backend Ask Service in earlier documents); returns a `run_id` **immediately** (does not wait). If the same agent is already queued or running in that Organisation and business unit, it returns that run's `run_id` with `already_running: true` instead of starting a second run. |
+| `adjutantai_list_flows` | `org_bu` | Lists the integration flows published to MCP for that Org/BU: those whose active version has an **MCP trigger**. Each with its `flow_id` and active version. |
+| `adjutantai_start_flow` | `org_bu`, `flow_id`, `request_key?` | Starts a run of the flow's active version and returns a `run_id` **immediately**. While a run of that flow is going, it returns that run's `run_id` with `already_running: true`. The same `request_key` within 15 minutes returns the original run with `duplicate: true`. |
 | `adjutantai_get_agent_status` | `org_bu`, `run_id` | Read‑only. Returns `queued` / `running` / `completed` / `failed` (+ `retrying`/`attempts`/`partial`). |
 | `adjutantai_get_agent_results` | `org_bu`, `run_id`, `format?` | Read‑only. Returns the verdict once `completed`; `format=summary` (default) or `full`. |
 
@@ -52,6 +54,14 @@ runs to be enabled (`[agent_runner] enabled=1`) and an **admin** caller; the rea
 tools require only that you are authorized for the run's Org/BU (admin, a caller in the same Org/BU,
 or the run's owner). A run started in one Org/BU is never readable from another. Run records expire
 after `[agent_runner] queue_retention` (default 7 days); an expired `run_id` returns not‑found.
+
+**Integration flows.** A flow is published to MCP when the version that is active has an **MCP
+trigger**: draw the flow with an MCP trigger in the Integration Editor and activate it. Deactivating
+the flow, or activating a version with another trigger, takes it off MCP. Listing and starting flows
+needs an admin caller and the integration capability; starting also needs unattended runs. A flow
+run started over MCP is written to the Org's audit log before it is queued, like **Run now**, and is
+credited to the MCP caller. A `request_key` is kept per Org, business unit and caller, so another
+caller's key never matches yours. Use the status and results tools with the flow's `run_id`.
 
 > **Ships with one example.** A read‑only reference agent template, **`MCP Example: Read-only
 > Health Check`**, is seeded on every install (scope `DFLT/DFLT`, `sharing=global`, all
@@ -188,6 +198,9 @@ Wherever the tools appear, the app enforces, server‑side:
 - **Org/BU safeguard:** admin may target any valid Org/BU; a caller scoped to one Org/BU only its own.
 - **Run gates:** `[agent_runner] enabled=1` **and** an admin caller; runs go through the
   agent runner's queue (default‑deny allowlist, write‑back contract).
+- **Flows:** only flows whose active version has an MCP trigger are listable and runnable, for the
+  business unit they belong to; the integration capability is required, and every start is audited
+  when the Org has an audit index (see AUDITING §4).
 
 ## 5. Files
 - `bin/itmip_llm_mcp_server.py` — JSON‑RPC MCP endpoint + the shared list/run/authorise logic.

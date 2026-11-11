@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # Installation guide — Adjutant AI
 
-**App version:** 2.7.6
-**Last updated:** 2026-09-22
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 
 This guide walks a Splunk administrator through deploying **Adjutant
 AI** on a fresh customer environment and getting the
@@ -15,10 +15,11 @@ app to a working, licensed, multi-Org state.
 
 ### Splunk platform
 
-- **Splunk Enterprise 9.4.x – 10.4.x** — single search head, search head
-  cluster, or **Splunk Cloud (Victoria)** with admin REST access. Validated on
-  **9.4.8, 10.2.4 and 10.4.1**. **9.3.x is no longer supported** — the floor was
-  raised on 2026-08-06.
+- **Splunk Enterprise 9.4.x – 10.6.x** — single search head, search head
+  cluster, or **Splunk Cloud (Victoria)** with admin REST access. 2.8.0 is
+  tested on **10.6.1.1**. **9.3.x is no longer supported** — the floor was
+  raised on 2026-08-06. On Splunk 10.6, limit search access to `_internal` to administrators
+  (see [the admin manual](./admin-manual.md#platform-support-known-issues)).
 - **KV Store must be available.** This is not a soft dependency: every
   collection in the app lives in KV Store and **there is no degraded mode
   without it**. The
@@ -65,7 +66,7 @@ app to a working, licensed, multi-Org state.
 ### Artefact and access
 
 - The downloaded `.spl` (or `.tar.gz`) artefact for the version you're
-  installing. The version below is **2.7.6**; substitute as needed.
+  installing. The version below is **2.8.0**; substitute as needed.
 - A web-browsing client that can reach the Splunk SH on port `8000`
   (HTTPS by default).
 - At least one of: an Anthropic API key (for the bootstrap LLM),
@@ -189,7 +190,7 @@ $SPLUNK_HOME/bin/splunk restart
 
 > **SHC:** push the tarball through the deployer; members will
 > restart automatically when the bundle is applied. Verify each member
-> reports the same `version = 2.7.6` in `default/app.conf` after the
+> reports the same `version = 2.8.0` in `default/app.conf` after the
 > rolling restart.
 
 ## 1b. What the install actually creates
@@ -255,6 +256,7 @@ index settings.
 | Snapshots | `itmip_snapshots` | KV Store backup. Name configurable in `[indexes]`. |
 | Changes | `itmip_changes` | Continuous change log. Name configurable in `[indexes]`. |
 | OCSF / behaviour | `adjutant_ai_ocsf` | Agent telemetry + the Behaviour (OCSF) dashboard. **Hard-coded in the `adjutant_ocsf` macro**, so this name is not configurable the way the other two are. |
+| Telemetry | `itmip_ai_telemetry` | The unattended engine's telemetry and the Outcome Ledger. The engine writes to the index `telemetry_index` names in `[agent_runner]`, but the Outcome Ledger and the other agent dashboards read `itmip_ai_telemetry` by name, so keep that name. |
 | Per-Org audit | *(you choose)* | Audit logging, if you enable it (§9b). The app never creates indexes. |
 
 ## 2. First page-load bootstrap
@@ -278,7 +280,7 @@ The first load does several things automatically:
   one default Organisation (`DFLT`), one default Business Unit
   (`DFLT_DFLT`), and the agent templates (**67** ready and 23 in preview today; the
   **Agents** tab and
-  [the tools and agent templates overview](./tools/tools-and-playbooks.md)
+  [the agent and tools overview](./tools/tools-and-playbooks.md)
   are the source of truth for the current catalogue).
 - Renders the **"Running on free License"** badge next to the app
   title. The Personal (free) tier is **single-user**: it binds to the

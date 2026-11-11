@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.7.6
-**Last updated:** 2026-10-30
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
 three, see [the admin manual](../admin/admin-manual.md) instead: you get extra tabs and
@@ -44,7 +44,7 @@ controls on top of everything below.
 > As a rough guide: machine-learning and data-onboarding agents need
 > **Professional** or higher; security / Enterprise Security / ITSI agents
 > and integrations (reconciliation, integration flows, scheduled integrations)
-> need **Enterprise**; and **History** needs **Professional**. Some features
+> need **Enterprise**; and **Agent History** needs **Professional**. Some features
 > need a **named add-on** on top of the edition — you may see messages naming
 > `itsi-rca`, `fraud-analytics`, `socplaybooks`, `opsrunbooks` or `servicenow`.
 > Those are purchased separately; having Enterprise alone is not enough for them.
@@ -102,6 +102,15 @@ This matters because:
   you open it from a sister app (e.g. `itmip_ai`), the same artefacts
   land there instead. The header bar shows the active app under
   *App: \<name\>*.
+- **What the assistant creates is yours, made with your own Splunk
+  rights.** Dashboards, reports and alerts are created as you. The reply
+  says how each one is shared as Splunk reports it, not as it was asked
+  for. If you ask for one to be shared with the app or with everyone and
+  your Splunk role may not do that, it is still created, stays as it is
+  (usually private: only you can see it), and the reply says so; your
+  Splunk administrator can share it. An alert needs a role that may
+  schedule searches: without one, the assistant says so and creates
+  nothing, and you can ask for a report instead.
 - **Your visible Org + BU is decided automatically** from the calling
   app and your Splunk roles. The admin scopes Organisations (by app
   patterns) and Business Units (by role/user) up front; Adjutant AI
@@ -127,12 +136,17 @@ the common case; see the section above on where the app runs).
 The header shows:
 
 ```
-Adjutant AI   [License badge if any]   v2.7.6
-App: <your-current-app>  •  User: <you>  •  Org: <ORG>  •  BU: <BU>
+Adjutant AI   [License badge if any]   v2.8.0
+App: <your-current-app>  •  User: <you> ⋮  •  Org: <ORG>  •  BU: <BU>
 ```
 
 The version is whatever is installed. Admins see `(admin)` after their
 username — if you don't, you are on the user experience this manual describes.
+
+- **⋮ after your name** — opens the list of your Splunk roles: the roles
+  assigned to you, and the roles you inherit through them, marked
+  *inherited*. What you can share or delete in Splunk depends on these roles.
+  Splunk reads them with your own session; Adjutant AI does not change them.
 
 - **License badge** — the pill next to the title shows the active edition:
   `Professional Edition`, `Enterprise Edition`, or
@@ -152,7 +166,7 @@ You get **four**:
 | Tab | Purpose |
 |-----|---------|
 | **Console** | The main workspace. Run an agent or type a request; the assistant responds with SPL / dashboards / created objects. |
-| **History** | Replay and re-ask previous questions. Always present, but **greyed out on the Personal (free) tier** — hovering says *"Available with a Professional+ license"*. |
+| **History** | Every edition. **Splunk Knowledge Objects** (first): the Splunk objects you own in the app you opened Adjutant AI from. **Agent History**: replay and re-ask previous questions, from Professional; on the Personal (free) tier it says *"Agent History is available with a Professional+ license."* |
 | **Settings** | See the AI connections available to you, check their status, and choose a colour theme. (**Read-only** as far as creating connections goes — see [The Settings tab](#the-settings-tab).) |
 | **Help** | About / version / licence tier, and **🐞 Report an issue**. |
 
@@ -215,12 +229,21 @@ This is the main workspace. The flow is:
    > in a conversation, the other tiles are disabled — hovering says so. Click
    > **Clear** to start a new thread if you want a different agent.
    >
-   > If an agent carries a ready-made question form, picking it asks
-   > *"Replace the current text in 'Your request' with the template's form?"*
-   > — say no to keep what you have typed.
+   > If an agent carries a ready-made question form, picking it puts the form
+   > in **Your request**. When you have typed your own text there, Adjutant
+   > asks first: use the new agent's form, keep your text, or cancel the
+   > switch. A form you have not filled in is simply replaced.
 2. Type your request in the **Your request** box. Be specific:
    include the index you care about, the time range, the field
    name(s), and what "good" looks like.
+   Time words mean what Splunk's time picker means by them: *today* is
+   since midnight, *this week* since Monday, *yesterday* and *last week*
+   are whole periods, and *the last 24 hours* rolls back from now. A
+   dashboard, saved search or alert you ask for uses the range you named,
+   and *per hour* or *per day* sets the chart's interval.
+   A chart shows the 10 largest values of what it is split by (5 on a
+   pie) and adds the rest up as *OTHER*; say *every host* or *all
+   components* when you want every value drawn.
 3. (Optional) **Attach references & samples** — the card is titled that —
    to pin one or more concrete
    Splunk objects to the conversation:
@@ -249,6 +272,14 @@ This is the main workspace. The flow is:
    has stored the central Anthropic key on the SH.
 5. Choose the **Model** — the dropdown shows the price per million
    tokens and a speed hint (⚡ fast, • balanced, 🐢 careful).
+   A model its provider has retired is not offered, and one about to retire
+   shows its date, for example *(retires 14 Jan 2027)*. If your connection
+   still names a retired model, the answer runs on the connection's new model
+   and a line under the answer says so.
+   A model family such as *Claude Sonnet (latest)* is listed first and always
+   uses that family's newest version, which the list shows (*currently …*);
+   the versions themselves are under **Older versions**, and History shows the
+   version that answered.
 6. Decide on **Also build a proof dashboard** — *"A dashboard that shows the
    result works. Adds time to the Ask."* With the switch off, the assistant
    builds what you asked for (a saved search, an alert, a model, an
@@ -286,15 +317,71 @@ The response block gives you more than prose:
 - **Created in Splunk** — a card listing each object, with a pill saying
   *Created / Updated / Linked / Noted on / Acknowledged*, and a
   **"Click here to view &lt;kind&gt; →"** button that jumps straight to it.
+  A dashboard, report, alert, saved search or lookup also has a **⋮** with:
+  - **Visibility…** — who can see it, as in Splunk's own *Edit Permissions*.
+    It shows the owner and app, what the object is now (*Currently: …*), and
+    **Display for**: *Owner (private)*, *This app* or *All apps*. While you pick
+    another, a line says what saving will do (*After saving: visible in
+    &lt;app&gt; to the roles you tick*). Below it, the roles that can read or
+    change it; none is ticked for you, and Save waits until you tick at least
+    one (*Tick the roles that may see it.*). You are offered only what Splunk lets you do, and only
+    roles you hold that the object's app allows; an option you can't use says
+    why. Most user roles can keep objects private only: sharing with an app
+    needs write permission on that app, which your administrator grants.
+    Roles already set that you can't change stay as they are.
+  - **Delete…** — removes the object from Splunk after you confirm it by name.
+    Offered only when Splunk lets you delete it.
+
+  Under such an object a line says who can see it, as Splunk reports it:
+  *Private: only you can see it. To share it: ⋮ › Visibility…*, or *Shared
+  with this app* / *Shared with all apps*. When you asked for a share your
+  role may not make, the line says why instead, for example *Private: only
+  you can see it. Sharing with this app needs write permission on the app;
+  ask your administrator.*
+
+  Both use your own Splunk session, so Splunk decides. When Splunk refuses
+  for lack of a permission, you read why in plain words; Splunk's own message
+  is under **Details**.
 - **⤓ Download package** — when the assistant generated a configuration
   package rather than an object in Splunk.
 - **Validation pills** — `Validation: OK` or `Validation: N errors`, plus
-  `N searches passed` / `N skipped`.
+  `N searches passed` / `N skipped`. A dashboard with no search to check says
+  `Validation: no search checked`. A dashboard built by the compiler shows its
+  render check (`Rendered N/M`). A question reopened from History shows the
+  checks as they were when it ran, marked *(at the time of the run)*, or none
+  if it was asked before 2.8.0; nothing is re-checked.
 - **Reasoning** — open by default, streaming as it is written.
 - **Tool calls**: every step the assistant took for this question. See
   [The Tool calls panel](#the-tool-calls-panel).
 - **Copy** on any code block, and **Run ad-hoc** on SPL to execute it straight
   away in Splunk.
+
+### When the assistant asks you a question
+
+When the assistant needs a decision from you, for example which index to use, a name for what it
+saves, or whether to overwrite something that already exists, it does not end its answer with a
+question in the text. It shows a **question card** in the reply area, with up to four questions,
+and waits for you.
+
+- Each question offers its choices as buttons. The assistant puts the option it recommends first.
+- When the card holds one question with one choice to make, a single click answers it. Otherwise
+  you click your choices (tick several where a question allows it) and press **Submit**.
+- Every question has an **Other…** field for an answer of your own. A question that has no fixed
+  choices shows only a text field, **Your answer…**.
+- While a card is open, the reply box's button reads **Send as answer**: what you type there is
+  sent as your Other answer.
+- **Stop** while a card is open ends the request like any Stop, and the card shows
+  **Not answered**.
+- When the assistant asks a question, it runs nothing else in that step, because your answer can
+  change it. Anything it asked to run alongside the question shows as *Not run* in the TOOL
+  CALLS panel, and it runs it after your answer if it is still needed.
+- In the TOOL CALLS panel the question is a step of its own, **Your answer**, with the status
+  *Waiting for your answer* while the card is open.
+
+The question card appears only in the Console. An agent that runs on its own (Unattended runs)
+never waits for an answer: it takes the option it would have recommended and says in its result
+which choice it made and why. It never makes a change on that basis: a change it would have asked
+about is listed as a recommendation instead.
 
 ### The Tool calls panel
 
@@ -326,7 +413,8 @@ list; after you do, the panel keeps your choice.
 
 While the question runs, the list stays open. When it is done, the list closes to the
 headline and a time strip, unless a step needs attention; then it stays open. The strip
-says where the time went: *Waiting for user* (a write waiting for your approval), *Splunk*,
+says where the time went: *Waiting for user* (a write waiting for your approval, or a question
+card waiting for your answer), *Splunk*,
 *Other tools*, *Model*, *Network and proxy*, *Adjutant* and *Unaccounted*. Every moment counts
 once, so the parts add up to the whole; when steps ran at the same time the strip says
 *parallel steps counted once*. A second or more that no step accounts for (10% of the time or
@@ -363,6 +451,22 @@ statuses, notes, ids, searches and counts as text for a support ticket. It never
 or what a tool returned. In a step's Input and Output, passwords, keys and tokens are masked. A
 question opened from History also has **Export**: the steps as JSON (optionally with each step's
 inputs and outputs, masked as above), as OCSF events, or as OpenTelemetry spans.
+
+**When Adjutant changed the search.** A search that only counts over indexed fields runs (or is
+saved, as a saved search or an alert) as the equivalent, much faster `tstats` search. Its row then carries the label
+*changed by Adjutant*. So does a search whose filter on `index`, `sourcetype`, `source` or `host`
+(written as `| search field=value` after the `stats`) Adjutant moved into the base search, so the index
+does the filtering; the reason then says so first. A `| where field="value"` there is copied into the
+base search and also kept after the `stats`, because `where` matches upper and lower case exactly
+and the base search does not. Open the row to see why, the **Original** search and the search it
+**Ran as** (or was **Saved as**), each in full with its own **Copy** button. **Run original** asks
+the assistant, as a reply in the conversation, to run your original search instead (or to save
+it as you wrote it), and to answer from that result. It is there when the question has finished,
+not while it runs, and not for a question opened from History.
+
+The same applies to a dashboard's base searches (the search its panels build on): each one Adjutant
+rewrote is listed in the row by name, and **Run original** asks the assistant to publish the
+dashboard again with your original base searches.
 
 **Hints.** A Splunk search step's Summary can carry hints, each marked with its rule (for
 example *Hint (HNT-C): Wide time range (last 30 days).*). They come from fixed rules about
@@ -402,8 +506,9 @@ failed; a pulsing dot means the step is still running. The notes you can see:
   flagged by the injection scanner; its text is treated as untrusted.
 
 A model round's details say which model answered and how it was called, its tokens in and out,
-when its first text arrived (when it streamed) and an estimated cost, when the model's price is
-known.
+when its first text arrived (when it streamed) and an estimated cost at the price of the model that
+answered, when that price is known. After a failover to another model, the cost is that model's, or
+"cost unknown" when it has no known price; it is never the requested model's price.
 
 When several notes apply, the row shows the most serious one followed by `+1`, `+2`
 and so on; the full list is in the row's details.
@@ -417,10 +522,15 @@ nothing more is written, and the dashboard is not published. A staging copy made
 the Stop is removed later by the app's own cleanup.
 
 **Cancel search.** A step that is running a Splunk search shows **Cancel search**
-under its purpose. It stops that one search and lets the question continue. The
-assistant is told that you cancelled the search and how far it got, and is asked to
-answer with what it has or to try a narrower search. It does not run the same search
-again in this question; ask for it in a new message if you want it.
+under its purpose. It stops every search that step is running (a step can run more
+than one at a time, for example two counts it compares) and no further search of
+that step starts; the question continues. A check the step had not finished is
+reported as not checked, never as "no data": a saved search, alert or Simple XML
+dashboard whose check you cancelled is still saved, and the answer says it was saved
+without validation because you stopped the check. The assistant is told that you cancelled the search and how far
+it got, and is asked to answer with what it has or to try a narrower search. It does
+not run the same search again in this question; ask for it in a new message if you
+want it.
 
 **After two minutes.** When a search has run for two minutes, its row says
 *This search has run for 2 min*, shows its progress (and, when the app could estimate
@@ -458,12 +568,20 @@ answer tells you when that shaped the result:
   rows. The saved object always keeps the time range you asked for.
 - **"Already run at …"** — the same search over the same long time range
   runs once per request. A different breakdown of events that were already read
-  is not read again; the answer points to the earlier search instead.
+  is not read again; the answer points to the earlier search instead. Your own
+  identical search from an earlier request is reused too, for as long as Splunk
+  still holds its results (10 minutes after it was last used); nobody else's
+  search is ever reused for you.
+- **"Reused from … (term facts are kept 15 min)"** — a word count or the hours
+  in which a word occurs, found in the last 15 minutes, is not counted again.
+  It can come from an earlier request in your organisation, but only for
+  indexes you can search, and never when one of your roles filters which events
+  you see.
 
 Ask for the exact count and the assistant runs the search again without
 sampling. After a save you can ask it to validate the report, alert or
-dashboard over its full time range, exactly as saved; it asks you to confirm
-first, because this can take minutes.
+dashboard over its full time range, exactly as saved; it asks you first, with a
+question card, because this can take minutes.
 
 ### Tips for getting better answers
 
@@ -489,7 +607,7 @@ The LLM uses these Splunk tools on your behalf:
 | Fetch dashboard panel data | `splunk_get_dashboard_panel_data` | Doesn't return a screenshot — returns per-panel rows. |
 | Create / update SPL / saved search / alert / dashboard / report / lookup / field extraction | `splunk_create_*`, `splunk_update_*` | Requires you to have the right Splunk capability (alert creation needs `power`). |
 | AI Toolkit | `splunk_check_ml_capabilities`, `splunk_list_ml_models`, `splunk_ai_command` | Requires Splunk_ML_Toolkit installed and your role to allow `fit`/`apply`/`ai`. |
-| **Flag ingestion / onboarding problems** for a sourcetype | `splunk_check_ingest_health` | Reads **Splunk's own internal logs** for you to spot **timestamp-parse failures** (events landing at index time instead of the real event time), out-of-window timestamps, line truncation, and line-breaking warnings: problems a "is my data flowing?" check (like TrackMe) can miss. The assistant runs it before time-based work and reports a plain verdict (`ok` / `warnings` / `errors`). It works even though you normally can't read the internal logs (the app reads them on your behalf). **Available on every tier (incl. Personal/free)** as of v1.7.1; access is bounded only by your Splunk role + the index's own ACL, not a licence tier. A clean result means "no errors logged", which is good but not a 100% guarantee. |
+| **Flag ingestion / onboarding problems** for a sourcetype | `splunk_check_ingest_health` | Reads **Splunk's own internal logs** for you to spot **timestamp-parse failures** (events landing at index time instead of the real event time), out-of-window timestamps, line truncation, and line-breaking warnings: problems a "is my data flowing?" check (like TrackMe) can miss. The assistant runs it before time-based work and reports a plain verdict (`ok` / `warnings` / `errors`). It works even though you normally can't read the internal logs (the app reads them on your behalf). **Available on every tier (incl. Personal/free)** as of v1.7.1. You can check only indexes and sourcetypes you can search yourself, and your account must be assigned to an Organisation; you get the counts and the verdict, and only an administrator also sees the log lines themselves. A clean result means "no errors logged", which is good but not a 100% guarantee. |
 | Read other agents | `splunk_list_use_case_templates`, `splunk_get_use_case_template_prompt` | Used by the router. Only returns agents your Org / BU / role can see. |
 
 The LLM **cannot**:
@@ -601,7 +719,7 @@ with the safe defaults.
 | Error | What it means | What to do |
 |-------|---------------|------------|
 | "You aren't authorised to read this LLM config's secret." | The admin granted you a LLM config but you don't match its role / user list. | Ask your admin to add your role to the LLM's `extra_role_patterns`. |
-| "Available with a Professional+ license" on a greyed History tab | Your install is on the free Personal tier. | Ask your admin to activate a paid licence. |
+| "Agent History is available with a Professional+ license." in History | Your install is on the free Personal tier. | Ask your admin to activate a paid licence. |
 | "License 'personal' allows up to 1 Org(s)" | Org/BU writes only happen on admin's Orgs & BUs tab — you shouldn't see this. | Tell your admin if you do. |
 | "Refused: dashboard XML contains unsafe markup" | The LLM tried to inject `<script>`, `<iframe>`, or `javascript:` URLs into a dashboard. | The guard worked; ask the LLM to re-generate without those constructs. |
 | "Refused: side-effect command" | The LLM proposed an SPL that would mutate state outside the safe-list. | Re-phrase the request more narrowly. |
@@ -609,7 +727,36 @@ with the safe defaults.
 
 ## The History tab
 
-Greyed out on the free tier. On Professional or higher:
+History opens on **Splunk Knowledge Objects**, in every edition. **Agent History**, the second
+tab, needs Professional or higher.
+
+### Splunk Knowledge Objects
+
+Every knowledge object you **own** in the app you opened Adjutant AI from, however it was made:
+dashboards, reports, alerts, saved searches, lookup files and definitions, macros, event types, data
+models, field extractions and aliases, tags, workflow actions and more. The page names the app (*The
+objects you own in &lt;app&gt;.*); open Adjutant AI from another app to see that app's objects. An
+object another app shares with all apps is not listed. Only objects still in Splunk are listed, and
+only yours (an administrator also sees only their own here). Splunk reads them with your own session.
+
+- **Columns**: name (click it to open the object in Splunk), type, **visibility**
+  (*Private*, *App* or *All apps*), date, **created by** (*Adjutant AI* or *Other*), and the **⋮**
+  (Visibility and Delete, as in [Reading the answer](#reading-the-answer)).
+- **Date**: *Created …* when Adjutant AI recorded creating the object, otherwise *Updated …* (Splunk
+  keeps no creation time). Shown in your Splunk time zone (your Preferences), named in the column
+  header.
+- **Created by** is *Adjutant AI* when your Agent History or a compiled dashboard records creating
+  it. An entry you deleted from Agent History is not known, and an object made again outside
+  Adjutant AI under the same name still shows *Adjutant AI*.
+- Newest first. Click a column header to sort by it. Filter with the search box and the **Type**,
+  **Created by**, **Visibility** and **Date** pickers; **Clear filters** resets them, and
+  **Refresh** reads Splunk again. 50 rows a page.
+- If Splunk refuses one type (a lookup endpoint you may not read, say), the rest are listed and a
+  notice names it. If it returns nothing at all, the page says what failed, never an empty list.
+
+### Agent History
+
+Needs Professional or higher. On the free tier the tab says so. On Professional or higher:
 
 - A **Your totals (all-time)** card at the top — your own usage, summarised.
 - Conversations grouped by thread, newest first, each turn listed under it.
@@ -632,19 +779,24 @@ can't see theirs.
 
 You can:
 
-- **See the AI connections available to you.** The bootstrap
-  Anthropic config (`DFLT_DFLT_anthropic_central`) is visible to
-  everyone unless the admin restricts it.
-- **Check whether a connection is actually working.** Every row has a
-  **Status** badge. Click it, or the **Recheck** button, to run a connection
-  check — it opens the same staged check the admin sees, telling you which
-  step fails ("Finding the server", "Signing in", "Asking a first question",
-  and so on). Simply *opening* the page never tests anything, so it costs
-  nothing; only Recheck reaches out.
+- **See the AI models available to you.** **AI models available to you**
+  lists each AI connection your Org/BU may use, with its provider and
+  model, and says that your Splunk administrator manages them. Since 2.8.0
+  this works for the `user` role too, which cannot list the connections
+  themselves; the Console uses the same list.
+- **See whether a connection is working.** Each row has its **Status**
+  badge, with its age, as the last check left it. Your administrator runs
+  the checks; you cannot start one. A notice names a connection whose
+  credential is **approaching expiry**, so you can warn your administrator
+  before it stops working.
 - **Choose a colour theme.** The **Theme** card offers one button per preset.
   It is per-you and cosmetic.
-- See a notice when a credential is **approaching expiry**, so you can warn
-  your admin before it stops working.
+
+**When no AI model is set up for you.** When you open the app and no AI
+connection is available to your Org/BU, a notice says so, names your
+Org/BU, and asks you to contact your Splunk administrator (`admin` or
+`sc_admin`). It shows once each time the page loads. Settings says the same
+under **AI models available to you**.
 
 **You cannot:**
 
@@ -1011,8 +1163,8 @@ what is in it, choose **⬇ Download (.zip)** first — and see
 the support-bundle guide, which lists exactly what is collected and
 what is redacted.
 
-**What the package contains:** your question, the AI's answer, and every step of the conversation
-with its timings, counts, the search or arguments it ran (with secrets redacted), the Splunk job
+**What the package contains:** the conversation you report and nothing else: your question, the
+AI's answer, and every step of that conversation with its timings, counts, the search or arguments it ran (with secrets redacted), the Splunk job
 facts and all its IDs. **What it never contains:** what a tool returned: no search results, no
 records, nothing from a step's Output tab.
 

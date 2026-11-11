@@ -4,8 +4,8 @@ sidebar_position: 2
 
 # Admin manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.7.6
-**Last updated:** 2026-11-02
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Audience:** Splunk users holding `admin`, `splunk_admin` **or** `sc_admin`
 on the search head where this app is installed. Those three are the whole
 list — `bin/itmip_llm_common.py` `ADMIN_ROLES` is the single source of truth,
@@ -62,11 +62,10 @@ guardrail behaviour), read [the user manual](../user/user-manual.md) first.
 
 ## Platform support: known issues
 
-**Splunk Enterprise 10.6 is not yet supported.** Splunk 10.6 replaces the KV store with a
-PostgreSQL-based service. That service writes the contents of stored records to the `_internal`
-index, which can include Adjutant AI conversation history, settings and the licence key, and it
-changes how some KV store queries behave. Until an Adjutant AI release supports Splunk 10.6, stay on
-Splunk 10.4.x, or limit search access to the `_internal` index to administrators.
+**Splunk Enterprise 10.6: limit search access to `_internal`.** Adjutant AI is supported on Splunk
+10.6 and tested on 10.6.1.1. Splunk 10.6's KV store writes small stored records, which can include
+Adjutant AI conversation history and settings, to the `_internal` index. Limit search access to
+`_internal` to administrators.
 
 ## Multi-Org namespace model: design assumption
 
@@ -117,7 +116,7 @@ Help are shared with end users.
 | Tab | Purpose |
 |-----|---------|
 | Agents | CRUD on agents; promote `draft` → `operational`; clone across Org/BU; visibility scoping; **edit each agent's `includes_skills` list (0.9.6+)**; **see users' own private agents from 0.9.7+** (filter not yet in UI; they appear mixed with the agent templates). 90 agent templates ship as seeds: 65 ready and 25 in preview. |
-| Skills (0.9.6+) | CRUD on the **Skills layer**: reusable "do-it-correctly" prose blocks that agents reference. Sits between agents and tools. 52 ship as seeds. See [the tools and agent templates overview, §3.5](./tools/tools-and-playbooks.md). |
+| Skills (0.9.6+) | CRUD on the **Skills layer**: reusable "do-it-correctly" prose blocks that agents reference. Sits between agents and tools. 52 ship as seeds. See [the agent and tools overview, §3.5](./tools/tools-and-playbooks.md). |
 | Knowledge | Manage knowledge entries + connectors. Live-platform connectors read the running instance's `searchbnf.conf` (command syntax) and installed visualizations to ground SPL/viz generation (1.4.0). Four sub-tabs: Connectors, Static rules, Curated entries, Learned Knowledge. (Integration State, Integration Runs and Mappings moved to Unattended in 2.7.0.) See [the knowledge-layer guide](./tools/knowledge-layer.md). |
 | Unattended *(2.x)* | The home for everything that runs unattended (page heading **Unattended runs**). Five sections: **Integrations**, **Agent jobs**, **Mappings**, **Input sources** (the sources an agent or integration may read from) and **All runs**. **Integrations** lists every integration with its sources, destinations, schedule and last run; opening one shows its flow (source → mapping → destination, drawn from the integration agent's contract and the mapping its run uses), its runs, its watermarks and its schedule, with **Run now** and **Edit schedule**. Two kinds of schedule: a **Scheduled Job** runs an agent and delivers a result (needs the `scheduled_job` capability, Professional+); a **Scheduled Integration** reads a source and writes a target (needs the **`data_integration`** capability, Enterprise and MSP, from 2.7.0). The integration branch is chosen by the type **or** by the bound agent's `integration` tag, so it cannot be booked as a cheaper agent job by relabelling. See the unattended runs and memory guide and the AI Driven Integration guide. |
 | Tokens & Costs | Cost / token analytics, multi-group comparison, over-time charts. Greyed unless licence ≥ Professional. |
@@ -127,7 +126,7 @@ Help are shared with end users.
 | License | Activate / validate / remove the Cryptolens licence; manage expiry-warning recipients. |
 | Backups | Browse daily KVStore snapshots, inspect manifest + verification + referenced-credentials inventory per backup, trigger an out-of-schedule backup, and run a 3-step dry-run + acknowledge + commit **restore** (0.9.0+). Greyed unless licence ≥ Professional. |
 | Models *(2.5.9)* | The model + price catalogue, where each price came from, discovery run history, **Refresh from providers**, per-row **Set price** and manual model registration. **This moved out of Settings in 2.5.9** — older screenshots show it there. Authoring needs `model_catalog_overrides` (Enterprise); the catalogue and run history are visible to any admin. See [the LLM model catalogue](./llms/llm-model-catalog.md). |
-| Settings *(shared, with extras)* | Same surface as the user manual, plus central-scope LLMs, the connection **wizard** (**+ Add LLM**, **Edit** and **Open in wizard** are admin-only and are **not rendered at all** for anyone else), and the Customer authorisation hook toggle. |
+| Settings *(shared, with extras)* | Same surface as the user manual, plus central-scope LLMs, the connection **wizard** (**+ Add LLM**, **Edit** and **Open in wizard** are admin-only and are **not rendered at all** for anyone else), and the Customer authorisation hook toggle. Since 2.8.0, an administrator (anyone who may edit connections) who opens the app with no AI connection at all lands on Settings with the wizard open; if connections exist but none is available to their own Org/BU, a notice names it and offers **Set up a connection for** that Org/BU, which opens the wizard with it chosen. |
 
 **Help** is the one tab everybody has, admin or not, and it renders outside the
 main panel — so it still works when the app is greyed out, which is when a user
@@ -294,10 +293,17 @@ does nothing, so edits are never lost by accident.
     has a tag or category you listed. A tool under **Never offer these
     tools** is never offered, whatever allows it.
 - Save. The system fields (creator, updated by, version) update
-  automatically; the version bump keeps the seed refresh from reverting
-  your edit.
-- Agent templates with `version === 1` and creator `system` (unedited
-  agent templates) refresh from the bundled seeds. Once you edit one, it sticks.
+  automatically.
+- The shipped agent templates are kept current by Adjutant AI's server, when
+  Splunk starts and then every 5 minutes. A shipped template whose shipped
+  content (its prompt, skills, tools, tags and the other fields a release
+  sets) is still what Adjutant AI last gave it is brought up to date, and
+  what you set yourself, such as the Organisation or Business Unit it is
+  shared with, is kept. Once you change its shipped content, it is never
+  overwritten. A template an administrator saved before Adjutant AI first
+  updated it counts as changed, even when the save changed nothing.
+- A shipped agent template that a release retires is removed only if it was
+  never saved by an administrator.
 
 ### Visibility: who can see and use an agent
 
@@ -354,7 +360,7 @@ agent that is not the base guardrails or the router. Do **not** list it
 explicitly; that would inject it twice.
 
 See [Tab: Skills](#tab-skills) below for skill CRUD details and
-[the tools and agent templates overview, §3.5](./tools/tools-and-playbooks.md)
+[the agent and tools overview, §3.5](./tools/tools-and-playbooks.md)
 for the full 53-skill default catalogue plus the architecture diagram.
 
 ## Tab: Skills
@@ -381,12 +387,14 @@ place.
   that it is missing, so the model does not pretend the rule ran. **Show deleted** lists it again
   with **Restore** and **Delete permanently**. Both deletes ask in the page first.
 
-**Lifecycle**: identical to agents. The default skills are
-seeded on first load with `creator=system`, `updated_by=system`,
-`version=1`. Once you edit one, `version > 1` and the auto-refresh
-on the next app upgrade leaves your edit alone. To revert to the
-shipped default, **Delete** it, then **Delete permanently**, and the
-seeder recreates it.
+**Lifecycle**: identical to agents. The default skills are added
+by Adjutant AI's server, when Splunk starts and then every 5 minutes,
+with `creator=system`. A default skill whose shipped content (its
+text, title, tags and the other fields a release sets) is still what
+Adjutant AI last gave it is brought up to date; once you change it,
+your edit is never overwritten. Limiting it to an Organisation does
+not count as a change. To revert to the shipped default, **Delete** it, then
+**Delete permanently**: the server adds it again within 5 minutes.
 
 **Org/BU scope**: same as agents. `DFLT / DFLT` skills are
 visible to every caller. Narrower scopes are visible to matching
@@ -528,7 +536,7 @@ directly in the Agents tab's Edit modal:
 1. Open the user-authored agent in the Edit modal.
 2. Change `org_short` / `bu_short` to the desired scope (the
    `sharing` field will follow at read time via the dual-read
-   mapper; see [the tools and agent templates overview, §2](./tools/tools-and-playbooks.md#2-tenancy-model-org-and-bu-scoping)).
+   mapper; see [the agent and tools overview, §2](./tools/tools-and-playbooks.md#2-tenancy-model-org-and-bu-scoping)).
 3. Save. The row's `sharing` field is now derived to match the new
    Org/BU scope.
 
@@ -605,7 +613,10 @@ The dropdowns are seeded from your live Splunk inventory
 
 A user's active **Org** is resolved per page load: the first Org
 whose `app_patterns` matches the URL's current Splunk app AND whose
-`role_patterns` intersects the user's roles wins.
+`role_patterns` intersects the user's roles wins. Role patterns match the roles assigned to the
+user directly, not roles a role inherits.
+
+Role patterns match the roles assigned to the user directly. A role the user gets through inheritance (for example a custom role that imports `power`) does not match; add the custom role itself.
 
 ### Creating a BU
 
@@ -702,6 +713,17 @@ after an explicit warning*, not an app fault.
    call) and **requires `splunk_proxy`** (browser_direct is disabled for the
    Org — this makes enforce genuinely bypass-proof). `best_effort` allows
    browser_direct but those turns are lower-assurance.
+   If an Org's audit settings cannot be read (for example while the KV store
+   is unavailable), Adjutant treats the Org as `enforce`: nothing runs and
+   nothing is changed, and the user sees *The audit settings could not be
+   read, so this was not run. Nothing was changed. Try again in a moment.*
+   An Org with no audit settings at all keeps the default, `best_effort`.
+   **One stated exception:** the support bundle (**Report an issue**) can
+   always be downloaded, also under `enforce` and when the audit settings
+   cannot be read, because it is how a broken installation gets diagnosed.
+   Its `support_bundle_export` event is still attempted each time; when it
+   does not land, Adjutant writes a warning to its own log
+   (`support_bundle_export not audited`).
 
 **Reading the audit:** the **Audit** tab — search by user / time / LLM /
 agent / wildcard over prompt+answer, with timeline, frequency, consent
@@ -712,6 +734,201 @@ users but **not** from a full admin; the integrity hash detects accidental
 gaps, not a privileged-admin rewrite; only an off-box WORM/SIEM copy hardens
 against that (optional, not built in). You are the data controller — set
 retention, lawful basis and privacy notice per your DPIA.
+
+## Reconciliation actions
+
+A reconciliation integration's page in **Integrations** shows its runs and its contract. An
+administrator also sees the actions below on that page; nobody else sees them, and the server
+refuses them for anyone who is not an administrator. Each action is written to the Org's audit log
+before it changes anything (event types `recon_*`, and `recon_*_failed` when the change then fails).
+Under `enforce`, an action whose audit event cannot be written is refused and nothing changes. When
+the server refuses an action, the page shows the server's reason as it was given. When the Org has
+no audit index and its enforcement is `best_effort`, the actions still run but nothing is recorded:
+both pages then say *Audit logging is not set up for this Organisation, so these actions are not
+recorded*, and so does each action's result.
+
+On the **contract**:
+
+| Action | What it does |
+|---|---|
+| **Reconcile now** | Runs a reconciliation with the contract's latest version. |
+| **Test write access: *table*** | Offered for each ServiceNow table a view writes, including views with no role. Writes one probe record to that ServiceNow table, reads it back and removes it. The result is recorded; going live needs a recent passed test for every table a plan writes. A relationship view adds a test for `cmdb_rel_ci`. A table with mandatory fields needs them on the probe: enter them under **Probe fields**, one `field=value` per line. Each field must exist on the table (or a class it extends), and never enter a secret: the probe is written to the CMDB. |
+| **Check relationship types** | Reads the relationship types the contract's views name from your instance, read-only, and records whether each was found, is missing, or changed direction since the last check. |
+
+When the page opens, each action shows its last recorded result for your instance, for example
+*Last tested 27/10/2026, 10:12 by admin: passed*, or *Not tested yet*.
+| **Change a record's key…** | Requests that one record's history move from its old key to a new one in the ledger. Both keys must already be in the ledger. |
+| **Requests** | The open promotion and key-change requests. |
+
+Promotion and key changes need two administrators. The administrator who requested one sees
+**Waiting for a second administrator**; another administrator sees **Approve**. Once approved, an
+administrator applies it with **Apply promotion** or **Apply key change**, after a confirmation
+that names the run, or the record and both keys. Until it is applied, the administrator who
+requested it, or any other administrator, can take it back with **Withdraw request**, after a
+confirmation; a withdrawn request cannot be applied, and an applied one cannot be withdrawn.
+
+On the **runs and previews**:
+
+| Action | What it does |
+|---|---|
+| **Request promotion** | For a complete run that is not the promoted one: asks for it to become the promoted run. It appears under **Requests** on the contract. |
+| **Preview** | Computes what the promoted run would write, per table. With **Push all records, not only changes** the preview sends every record, not only the changed ones. A preview writes nothing to ServiceNow. |
+| **Export** | Writes the promoted run's records to the outbox. It writes nothing to ServiceNow. |
+| **Go live with this preview** | Writes the chosen preview to ServiceNow. The confirmation states the preview's own numbers ("Creates N, updates N, retires N in *table*") and its id. A push-all preview goes live as push-all. |
+| **Approve held run** / **Reject held run** | Decides a run the safeguards held back, after a confirmation. Approving it does not go live by itself. |
+
+### Records deleted outside Adjutant
+
+After each live run, Adjutant checks that the records it owns in ServiceNow still exist. When it is
+certain that someone deleted one there, the record is **held**: later runs do not send it, do not
+retire it, and hold back its relationships, until an administrator decides. The page lists held
+records under **Deleted outside Adjutant**, with the table, the sys_id and, where the integration may
+read ServiceNow's deletion log, who deleted it and when (UTC). The preview lists them too.
+
+| Action | What it does |
+|---|---|
+| **Re-create** | After a confirmation, the next live run creates the record again, as a new record with a new sys_id, and sends its relationships again. The list then shows the new sys_id. |
+| **Forget** | After a confirmation, the record and its relationships are never sent again. This cannot be undone in this version. |
+
+Each decision is recorded in the audit log before it changes anything (`recon_deleted_recreate`,
+`recon_deleted_forget`) with who made it, and the decided records stay listed with the decision.
+A record that may only have changed class, or that a check could not read reliably, is reported on
+the run but never held.
+
+To keep the earlier behaviour, where a deleted record is only reported, set `on_deleted_outside =
+report` under `[recon]` in `itmip_ai_workbench.conf`. With `report`, a deleted record is created
+again in ServiceNow as soon as its source data changes, without its relationships.
+
+## Integration flows
+
+**Unattended → Flows** is the Integration Editor. You draw an integration as a flow: a
+trigger, one or more sources, filters, mappings, an optional reconciliation, and destinations. Then
+you run it. Only administrators see it, and the server refuses its actions for anyone else.
+
+### Build a flow
+
+- Add nodes from the palette and connect them. Select a node to set its **Settings**: a source's kind
+  and connection, a mapping's name, a destination's kind, the trigger's schedule, and so on.
+- A reconciliation node names a reconciliation contract and its publication plan. Its identity key
+  and survivorship come from that contract; they are not edited in the flow.
+- **Save** stores a new draft version. Saving never changes the version that is active.
+
+### Activate, run and deactivate
+
+| Action | What it does |
+|---|---|
+| **Activate** | Checks the saved version and prepares it to run. A flow that cannot run as drawn is refused, with the reasons. A flow with a schedule trigger is scheduled; activating an older version replaces the schedule. |
+| **Run now** | Runs the active version straight away. Pressing it again while that run is going shows the same run; it does not start a second one. A manual trigger can require a role, which the server checks. |
+| **Run draft (writes nothing)** | Runs the saved version in the editor as a dry run. It reads and maps, and shows its steps, but writes nothing to any destination, keeps no receipt and does not move the read position. It is not available for a flow with a reconciliation. |
+| **Deactivate** | Leaves the flow with no active version and removes its schedule. Nothing runs until a version is activated again. |
+
+A run keeps the version it started with, even if another version is activated while it runs. A flow
+that triggers other flows (a chain trigger) may pass through at most three flows by default.
+
+A flow whose active version has an **MCP trigger** is published to MCP: another AI agent can list it
+and start it with the `adjutantai_list_flows` and `adjutantai_start_flow` tools, as an administrator.
+See [the MCP server guide](./tools/mcp-server.md).
+
+Activate, deactivate, Run now, Run draft and a start over MCP are written to the Org's audit log
+before they change anything (event type `flow_activation`, and `flow_activation_failed` when the change then fails).
+Under `enforce`, or when the Org's audit settings cannot be read, an action whose audit event cannot
+be written is refused and nothing changes.
+
+### What a flow can run in this version
+
+| Part | Runs | Notes |
+|---|---|---|
+| ServiceNow source | Yes | Read with the Org's ServiceNow connection. A flow connection that names another instance is refused at activation. |
+| Splunk lookup source | Yes | Name the lookup. It is read in full, in the app's context. Another user's private lookup, or a lookup owned by someone in another organisation, is refused. |
+| Splunk index source | Yes | Name one index, optionally a sourcetype, and a time window: **earliest** (for example `-24h`, required) and **latest** (`now` by default). Every event in that window is read, with the fields the mapping and the source's filters use. An index the reading account cannot search is refused before anything is read. |
+| Other sources and enrichment | No | They can be drawn and saved, but a flow that uses them cannot be activated. |
+| Mapping to a Splunk destination | Yes | Through the mapping's operational version, with its filters and safeguards. |
+| Reconciliation | Yes | Runs the named contract and plan, the same way as a scheduled reconciliation. |
+
+A Splunk lookup or index source is read as the business unit's service account, when the business
+unit has one. Otherwise it is read as the app's own identity, which can search every index;
+activating such a flow says which. A service account that cannot sign in stops the run before
+anything is read. A source that returns 50,000 rows or more stops the run before anything is
+written, because the read may be incomplete. Narrow the window or the lookup.
+
+Whether a destination's writes are held for approval is set on the mapping's destination (preview
+before write); the destination node's **Approval** setting says who approves. When a write is held,
+nothing is written.
+The held run shows its preview in **Unattended → All runs**: one preview for the whole run, however
+many destinations it writes to. Approve it, then choose **Send approved payload**. A new run writes
+exactly the records you approved, to every destination, without reading the sources again. Each
+destination is checked before anything is sent. If one no longer matches what was approved, nothing
+is sent.
+
+A send is refused when a different version of the flow has been activated since the run was held.
+Run the flow again for a new preview. A flow with a reconciliation keeps the reconciliation's own
+approvals; its held write cannot be sent this way.
+
+### The last run on the canvas
+
+Each node shows how the flow's last run went: green done, amber held, red failed, grey not run. The
+outline lists each node with its status, and the counts of rows in and out where the run recorded
+them. The runs list shows each run with its steps.
+
+### The integration evidence index
+
+Integration runs can write their evidence to an index: when a run started and ended, what each
+destination received, what was verified, refusals, skipped runs and moved read positions. The
+events hold names, counts, verdicts and digests, never the records themselves. The app ships no
+`indexes.conf`, so create the index yourself (an EVENT index; keep it as long as your audit rules
+require), then name it in `local/itmip_ai_workbench.conf`:
+
+```ini
+[integration_evidence]
+index = adjutant_integration_evidence   # an index you have created; a name starting with _ is refused
+require_for_live_writes = 0
+```
+
+With no index set, nothing is written and a run's evidence counts as unknown, never as a success.
+With `require_for_live_writes = 1`, a live write to ServiceNow is refused until a usable index is set
+(`evidence_index_not_configured`). If writing to the index fails, the run goes on: its evidence is
+marked as partial, and a Splunk message says so until a write succeeds again.
+
+**The Integration Ledger** dashboard (administrators only) shows what the evidence index holds:
+
+- runs by state, and the runs still open (a run waiting on a person stays open until it is sent or
+  discarded);
+- runs that finished with a warning, each warning in words with its code, for example "read
+  position not advanced" (`bound_held`) or "record counts do not add up" (`counts_not_conserved`).
+  A warning never stops a run or undoes a write. Click a run to show only that run;
+- what each destination received, with the delivery manifest of a landing;
+- verification verdicts per resource;
+- moved read positions;
+- refusals by reason, and skipped scheduled runs.
+
+Each panel says how it counts. A panel with no events in the window says so instead of showing a
+zero, and with no index set the dashboard says that.
+
+A landing's **failed** count is the number of records the destination did not write. Receipts
+written before 2.8.0 counted the destination's errors instead, so one rejected batch of 60 records
+counted as 1. Those receipts carry no `rows_failed_unit` field, and the Integration Ledger and CMDB
+Quality show their counts apart, as `errors_before_2_8_0`, instead of adding them to the failed
+records. In a run's timeline, each failed count says `rows` or `errors`.
+
+**The Integration Status** dashboard (administrators only) is the operations view. It lists every
+integration job: its schedule, how its last run ended and when, and its runs over 30 days. Click a
+job for its runs: trigger, duration, state, rows written and verified, model calls, and the run's
+warnings (in words, with the code in brackets). Click a run
+for its timeline: every evidence event of the run, in order, with a link to the run in the
+Integration Ledger. Without an evidence index it lists the configured jobs only. Tokens and cost
+per run, and the timing of ServiceNow writes, are not shown yet.
+
+**CMDB Quality (Adjutant scope)** (administrators only) shows what Adjutant AI has put into
+ServiceNow:
+
+- the items and relationships it owns, per class, with the discovery source it stamped;
+- classes that two of its integrations both claim;
+- owned items it has not landed for 7, 30 or 90 days;
+- what each ServiceNow landing wrote, failed and verified (from the evidence index).
+
+It does not show Discovery's or another feed's records. It also does not show yet the counts IRE
+reports per item (inserts, updates, no-change, rejected attributes), drift, or conflicts with other
+feeds. The dashboard lists these as not yet recorded rather than showing a zero.
 
 ## Unattended runs: enabling the agent runner
 
@@ -753,6 +970,14 @@ until you turn it on. Enable it deliberately:
 
 To disable again, set `enabled = 0` (or remove the `local/` override) and
 restart.
+
+**Which LLM connections an unattended run can use.** Claude (Anthropic, and Bedrock through a
+gateway), OpenAI, Azure OpenAI, Groq, OpenRouter, Ollama and other OpenAI-compatible connections.
+A Gemini connection cannot run unattended agents in this version: a run whose connections are all
+Gemini fails at once with a message that says so, and is not retried. Failover may cross
+providers (a Claude connection with an OpenAI fallback, or the reverse). The run follows each
+connection's own fallback list, and its cost is priced per model call at the rates of the
+connection that answered.
 
 ### Key `[agent_runner]` configuration knobs
 
@@ -807,6 +1032,12 @@ are found with `index=_internal source=*itmip_llm_agent_runner.log* run_id=<run 
 fails before it starts logging writes to `itmip_llm_agent_runner_boot.log`. Both files are rotated by
 size. The run's Splunk session key is never written to either file.
 
+**Audit.** A run is audited into its Org's audit index. When an Org has none, its runs are not
+audited at all. The Unattended tab tells an administrator so, where audit logging is licensed:
+*"Runs are not audited: set an audit index for &lt;Org&gt;."*, for your own Org and for every Org
+with a listed job, each with a link that opens that Org in **Orgs & BUs**. If the Orgs cannot be
+read, the tab shows nothing rather than guess.
+
 ### Monitoring — two dashboards
 
 Two app-nav dashboards are the daily drivers (they run in the app context
@@ -853,7 +1084,19 @@ an alert-triggered run. The engine must be **enabled** (`[agent_runner] enabled 
   `Adjutant AI - EXAMPLE - MLTK outlier triggers an Investigation playbook`; the searches and the
   `.param.playbook` parameter keep their original names): set `.param.playbook` to a real agent, adjust the search, then
   `disabled = 0` + `enableSched = 1`.
-- **REST.** `POST /services/itmip_llm/agent/run` (admin) — for an external scheduler.
+- **Scheduled jobs and integrations from the Unattended tab.** The tab creates a saved search that
+  carries the scheduled-job action and signs its settings. Since 2.8.0 such a job runs only while
+  the tab manages it: the saved search is in Adjutant AI's app and owned by `nobody`, only
+  administrators can change it, and its settings still match the tab's signature. Any other saved search with that action is refused
+  and recorded as a refused run. The action itself is available to administrators only.
+  A job created before 2.8.0 needs one review on the tab: the notice there lists the jobs that do not
+  run, and **Re-sign** signs the ones you tick. Change a job on the tab, not in **Settings →
+  Searches**: an edit made elsewhere stops the job until it is reviewed and re-signed. A scheduled
+  job's actions never go beyond what its agent template, or for an integration its contract, allows.
+- **REST.** `POST /services/itmip_llm/agent/run` (admin) — for an external scheduler. The run counts as a
+  REST run. A caller that stands for an alert may say so in `source_type` (an Enterprise Security notable,
+  an ITSI episode or a native alert, spelled as the unattended runs guide shows); any other value is
+  refused (2.8.0).
 - **MCP (interoperability hub, 1.7.x).** Other AI agents can run your agents over MCP
   through four async fire-and-poll tools (renamed in 2.7.0 from `adjutantai_*_playbook*`; reconfigure
   any MCP client that used the old names): `adjutantai_list_agents(org_bu)`,
@@ -899,6 +1142,27 @@ recorded as a refused run with the state `engine_disabled`: one record per alert
 hour, and a platform audit line every time it fires. An Adjutant AI alert or scheduled action that
 names no agent is recorded the same way, with the state `no_template_configured`.
 
+#### Agents that run in the Console only
+
+Two agent templates need values that only a person can give, so they run in the Console only:
+**Fraud Rule Builder** (it asks for the detection threshold every time) and **Fraud Command
+Center** (it asks for the customer's thresholds and AML jurisdiction lists). Their **Agent modes**
+switches are disabled, with the line *"This agent needs values only a person can give, so it runs
+in the Console only."*
+
+Any unattended start of either one (an alert, a schedule, an integration or an MCP client) is
+refused before the language model is called, and recorded like the other mode refusals, in the run
+history, the audit trail and the platform audit log, with the reason *"interactive-only agent:
+<agent name> needs values only a person can give, so it runs in the Console only; nothing was
+run"*.
+
+On upgrade, a mode an install had switched on for either agent is switched off, once, with this
+line in the platform audit log:
+
+```
+agent_mode_upgrade_conflict template=<key> name=<agent> switched_off=<modes> reason=interactive-only agent
+```
+
 #### Upgrading to 2.7.0: agents already in use keep running
 
 Before 2.7.0 the modes were not checked. So that nothing that worked stops, a one-time step switches
@@ -924,6 +1188,43 @@ index=_internal source=*itmip_llm_audit.log* agent_mode_upgrade*
 | `agent_mode_upgrade_unresolved` | Something names an agent that does not exist. Its runs are refused as *not found*. |
 | `agent_mode_upgrade_done` | The step finished; the counts are in the line. |
 | `agent_mode_upgrade_deferred` | The step could not read what it needs, or could not save a change. No run is started until it succeeds; it tries again on the next tick. Queued runs wait. |
+
+## The index list and the index catalogue
+
+When an agent needs to know which indexes exist, it asks for the list of indexes **the person
+asking can search**. The list comes from a search run as that person, so it never names an index
+their roles cannot read. Up to 200 indexes are listed in full; on a larger estate the agent gets
+the 200 most recently active, is told the list is cut, and narrows it with a name pattern
+(for example `fw_*`).
+
+The first list in a request also carries the **index catalogue**: for each of those indexes, its
+top sourcetypes (or metric names), events per day and last event. It saves the agent the searches
+it would otherwise run to find where data lives.
+
+- The catalogue is built once a day, per Organisation, and per Business Unit that has a service
+  account (run as that account). It is stored in an admin-only KV Store collection
+  (`itmip_index_catalogue`). It is a cache that is rebuilt every day, so it is not part of the
+  backups.
+- Event indexes and metric indexes are profiled by separate searches, so one failing does not
+  stop the other; a failed metric profile keeps the metric details of the last good build. When
+  the event profile fails, the build is tried again later that day, up to six times, with one
+  warning a day in the app log.
+- Before anything reaches a user, the catalogue is reduced to the indexes in that user's own list.
+- When one of a user's roles, own or inherited, has a search filter (`srchFilter`), the catalogue
+  shows that user only the index names, types and last-event dates. A filter of `*`, which
+  matches everything (the `admin` role has it), does not count. Sourcetypes and volumes are
+  left out, because they were counted without the filter.
+- Available on every edition.
+
+Settings, in `itmip_ai_workbench.conf`:
+
+```
+[index_catalogue]
+enabled = 1          # 0 stops the daily build; the index list keeps working
+daily_time = 04:20   # local time of the daily build
+window_days = 7      # days of data each profile looks at
+top_sourcetypes = 5  # sourcetypes (or metric names) kept per index
+```
 
 ## Data Foundation
 
@@ -1153,9 +1454,9 @@ When you add a new LLM config:
 |-------|-------|
 | Name | Auto-suggested as `<Org>_<BU>_<provider>_<scope>`. Override only if you have a strong reason. |
 | Provider | Determines which adapter wraps the call. Picking the wrong one is the #1 cause of "401 / wrong-format response" errors. |
-| Model | Dropdown auto-populates from `available_models` for the provider. Pricing + speed hint visible inline. Falls back to a custom-text input if your model isn't in the canonical list yet. |
+| Model | Dropdown auto-populates from `available_models` for the provider. Pricing + speed hint visible inline. Falls back to a custom-text input if your model isn't in the canonical list yet. A model its provider has retired cannot be saved (the editor names its replacement when the provider gave one), and a new connection is not offered one that is about to retire. A new connection follows a model family by default, such as *Claude Sonnet (latest)*, which moves to the family's newest version; choose a version under **Older versions** to pin it. |
 | Endpoint | Auto-fills from `PROVIDER_DEFAULTS`. Edit for Azure (per-deployment) or for internal gateways. |
-| Call mode | `browser_direct` (no CORS for OpenAI / Azure / Groq / Gemini / Bedrock) or `splunk_proxy` (works for all, hides keys on the SH). Bedrock must be `splunk_proxy`. |
+| Call mode | `browser_direct` (no CORS for OpenAI / Azure / Groq / Gemini / Bedrock) or `splunk_proxy` (works for all, hides keys on the SH). Bedrock must be `splunk_proxy`. Since 2.8.0 only people who may edit AI connections call a `browser_direct` connection from their browser; everyone else's calls go through the Splunk server, so the provider must be reachable from it. |
 | Scope | `central` (visible to everyone matching the Org/BU visibility filters) or `personal` (only the creator). |
 | Server-side proxy | When call mode = `splunk_proxy`, optional `http://host:port` for an outbound HTTP proxy on the SH. |
 | Extra role patterns | Comma-separated list. Roles outside the Org's role_patterns that should also see this LLM. |
@@ -1418,7 +1719,7 @@ For administrators:
   support bundle's `timeline.json` also lists every step of every run with its start
   and end.
 
-## Domain Workspace model edits after upgrading to 2.7.0
+## Domain Workspace model edits after upgrading
 
 From 2.7.0, an edit an administrator makes to a Domain Workspace model (a panel, a knowledge
 entry, a tab or a perspective) belongs to one Organisation. Users in that Organisation see it;
@@ -1435,30 +1736,41 @@ upgrade, Adjutant AI counts the rows in the Organisations list, **including the 
 Organisation (DFLT)**:
 
 - **Exactly one Organisation:** every earlier edit is copied to it. Nothing for you to do.
-- **Two or more Organisations:** every earlier edit is **held**. A held edit is shown to nobody:
-  users see the model as shipped until you decide where the edit belongs.
+- **Two or more Organisations (from 2.8.0):** every earlier edit is copied to the default
+  Organisation (DFLT) **for its administrators only**. DFLT's other users see the model as
+  shipped; DFLT's administrators see the edit, marked `admin_only`, until one of you moves it
+  (below). Other Organisations do not see it. Model edits belong to an Organisation, not to a
+  business unit, so this is the DFLT Organisation as a whole.
+- **DFLT already has its own edit of that part of the model:** DFLT's edit is kept and the
+  earlier one is **held**. A held edit is shown to nobody until you decide where it belongs.
+
+In 2.7.0 every earlier edit on an installation with two or more Organisations was held. On the
+first read after upgrading to 2.8.0, each of those is copied to DFLT for its administrators, as
+above, once.
 
 The earlier edits themselves are never changed or deleted by the upgrade, and an edit an
-Organisation has already made in 2.7.0 is never overwritten by an earlier one. The check runs
-once per model, and again only for an earlier edit that has changed since.
+Organisation has already made is never overwritten by an earlier one. The check runs once per
+model, and again only for an earlier edit that has changed since.
 
 Each run is written to the platform audit log (`itmip_llm_audit.log`):
 
 ```
-workspace_overlay_migrated model=<model id> version=1 orgs=<count> legacy=<n> assigned=<ORG:n|-> held=<n> skipped=<n>
+workspace_overlay_migrated model=<model id> version=2 orgs=<count> legacy=<n> assigned=<ORG:n|-> held=<n> skipped=<n> assigned_admin=<n>
+workspace_overlay_assigned_admin model=<model id> id=<sub-item id> org=DFLT overlaid_by=<user>
 workspace_overlay_held model=<model id> id=<sub-item id> overlaid_by=<user>
 ```
 
 A `workspace_overlay_migration_failed` line means the check could not complete. Users still see
 the model as shipped plus any edits already copied, and the check is tried again on a later read.
 
-### Resolving held edits
+### Moving and resolving earlier edits
 
-In 2.7.0 held edits are resolved through the REST endpoint below; a screen for this follows in a
-later release. Every call needs an administrator role (`admin`, `sc_admin` or `splunk_admin`), and every
-decision is written to the audit trail as `workspace_overlay_migration`.
+Earlier edits are moved and resolved through the REST endpoint below. Every call needs an
+administrator role (`admin`, `sc_admin` or `splunk_admin`), and every decision is written to the
+audit trail as `workspace_overlay_migration` (when the Organisation has an audit index; see
+AUDITING §4).
 
-**List the held edits of a model:**
+**List the earlier edits of a model:**
 
 ```
 curl -k -u admin https://localhost:8089/services/itmip_llm/workspace/overlay_migration \
@@ -1467,8 +1779,19 @@ curl -k -u admin https://localhost:8089/services/itmip_llm/workspace/overlay_mig
 ```
 
 The reply gives the number of Organisations, the outcome per earlier edit (`assigned:<ORG>`,
-`held` or `discarded`), and for each held edit its sub-item `id`, `kind`, `overlaid_by` and
+`assigned_admin:DFLT`, `held` or `discarded`), and two lists: `held`, and `admin_only` (the edits
+DFLT's administrators see). Each entry has the sub-item `id`, `kind`, `overlaid_by` and
 `overlaid_at`.
+
+**Move an administrators-only edit:** the same `assign` action as below, with its `id`.
+
+- `"org": "<ORG>"` copies it to that Organisation, where its users see it, and removes it from
+  DFLT's administrators-only view.
+- `"org": "DFLT"` shows it to all of DFLT's users.
+- `"org": "*"` shows it to every Organisation (see the warning below).
+
+An Organisation that already has its own edit of that part keeps its own. To drop an
+administrators-only edit instead, delete it in DFLT as you would any other DFLT model edit.
 
 **Give a held edit to one Organisation:**
 
@@ -1500,8 +1823,8 @@ curl -k -u admin https://localhost:8089/services/itmip_llm/workspace/overlay_mig
   -d '{"model_id": "<model id>", "action": "discard", "id": "<sub-item id>"}'
 ```
 
-Discarding deletes the earlier edit. It is the only action that removes one, and it cannot be
-undone except from a backup.
+Discarding deletes the earlier edit. It is the only action that removes one, it applies to held
+edits only, and it cannot be undone except from a backup.
 
 ## Operational runbook
 
@@ -1566,7 +1889,7 @@ Indexes, or on your index-cluster master):
 | Suggested name | Holds | Suggested retention |
 |---|---|---|
 | `itmip_snapshots` | Daily snapshots, manifests, verification, diagnostic ticks | ~24 months |
-| `itmip_changes` | One event per KVStore POST/DELETE on a tracked collection | ~60 days |
+| `itmip_changes` | One event per change the app's server makes to Orgs, BUs, Org logos, MCP servers and tools, custom tools and conversation history (see below) | ~60 days |
 
 The names are **configurable** in `local/itmip_ai_workbench.conf` `[indexes]` —
 the whole app (backup, change-log, restore, and the Backups tab) reads the
@@ -1594,7 +1917,7 @@ in the product is affected.
 
 | Tier | What gets written, when |
 |---|---|
-| **Continuous change log** (`changes_index`, default `itmip_changes`, ~60-day retention suggested) | One event per successful POST/DELETE on every backed-up collection, for audit. Restore uses the snapshots only; the change log is not replayed. |
+| **Continuous change log** (`changes_index`, default `itmip_changes`, ~60-day retention suggested) | One event per create, update or delete of: Organisations, Business Units and Org logos; MCP servers and the MCP tools imported from them; custom tools; conversation history (a turn saved, deleted, or a history cleared); the one-time correction of a shipped knowledge-connector default at upgrade; and an LLM connection whose model Adjutant AI switches automatically (off a retired model, or onto its model family's newest version). Since 2.8.0 the change log also records every write Adjutant AI's server makes to LLM connections, agents, skills, tool assignments, the knowledge library's rules and entries, the authoring audit log, ML models and the licence: a connection saved in the connection wizard, an agent the AI writes for a user, the shipped seeds and content packs, and the upgrade steps that rewrite these rows. It also logs the unattended runs Adjutant AI writes to the shared conversation history, the retention prune of their step payloads, and the Observability pack's custom tools; a run written to an Org's own history collection (`per_org_history`) is not logged. It also logs the risk-scoring weight sets (the shipped defaults, and the tuning page's approve and revert); a restore, as one event per collection (`op=restore`, with the backup and the row counts); and, within 5 minutes, a change saved without going through Adjutant AI's server (from a page opened before the upgrade, or a direct KV Store write) to any of the collections above or the scoring weights, as `op=unlogged_update`, without who made it. It also logs the edits saved on the Admin screens to LLM connections (the connection editor), agents, skills, tool assignments and overrides, and the knowledge library's rules and entries, with who made them (`source=ui`): those screens save through Adjutant AI's server. Every event from a 2.8.0 write says where the change came from (`source`), and where the rows are kept (below) it holds the row as it was (`before`) as well as the row as it is (`after`); an older event holds the new state only, with `before` empty, and a delete holds no row. Before 2.8.0, agents, skills, tool assignments and overrides, the knowledge library and the authoring audit log had no change-log events at all. The rows are kept only for Orgs, BUs, Org logos, MCP tools, agents, skills, tool assignments and overrides, the knowledge library's rules and the authoring audit log; for the others an event records who changed which row, how and when (see the Auditing guide). Kept for audit. Restore uses the snapshots only; the change log is not replayed. Change Forensics source connections (2.8.0) are logged with the new state too. |
 | **Daily snapshot** (`snapshot_index`, default `itmip_snapshots`, 30/26w/24mo retention) | Full per-row snapshot of every backed-up collection (below). Manifest with SHA-256 per collection. Verification pass. Referenced-credentials inventory. |
 
 **What is backed up** — Adjutant's own collections:
@@ -1602,7 +1925,8 @@ in the product is affected.
 - **Configuration:** Organisations and Business Units, model connections and price overrides,
   tool assignments and overrides, agents and skills, custom tools, MCP servers and their tools,
   the licence, ML models, the knowledge layer (connectors, entries and rules), scoring
-  configuration, input sources and collectors, and the content-pack state.
+  configuration, input sources and collectors, the content-pack state, and Change Forensics
+  source connections (2.8.0).
 - **History and audit:** user history, the authoring audit log, agent feedback and tuning
   suggestions, template runs and model-call attempts.
 - **Per-Organisation data:** memory (including each integration's resume position), mappings,
@@ -1861,7 +2185,7 @@ surfaces as *skipped — customer-modified* instead.)
 
 - Content packs (versioned content delivery, integrity model, maintainer build CLI) → the content-packs guide.
 - Tool catalogue, custom tools, MCP servers → [the tool catalogue](./tools/tool-catalogue.md).
-- Dashboard Studio dashboards → built by the **Build a Dashboard Studio dashboard** agent, in preview (visible to administrators), through the same compiler as Simple XML dashboards; see [the tool catalogue](./tools/tool-catalogue.md).
+- Dashboard Studio dashboards → built by the **Build a Dashboard Studio dashboard** agent, through the same compiler as Simple XML dashboards; see [the tool catalogue](./tools/tool-catalogue.md).
 - End-user concerns → [the user manual](../user/user-manual.md).
 - New install → [the installation guide](./installation.md).
 - Something is broken → [the troubleshooting guide](./troubleshooting.md).

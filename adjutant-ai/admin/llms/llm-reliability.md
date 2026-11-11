@@ -4,7 +4,7 @@ sidebar_position: 6
 
 # LLM reliability — retry, fallback & circuit breaker
 
-**App version:** 2.7.6
+**App version:** 2.8.0
 **Last updated:** 2026-09-22
 **Audience:** Splunk admins configuring failover between AI connections, and
 anyone diagnosing why a run failed.
@@ -46,6 +46,12 @@ The backend **agent_runner** (unattended runs) already walks a multi-config
 fallback chain (`[agent_runner] llm_fallback_config_id`); this increment adds the
 classification/retry/breaker engine those paths can adopt.
 
+**An unattended run's model calls stop at the run's time (2.8.0).** The run's time is
+`[agent_runner] run_timeout_seconds`, or `integration_run_timeout_seconds` for an integration
+run. Once it has run out, the run starts no further model attempt and waits out no retry
+backoff: it ends as timed out, and is retried as a timed-out run always was. Near the end of a
+run, each attempt is given only the time the run has left.
+
 ---
 
 ## The error taxonomy (7 buckets)
@@ -83,10 +89,15 @@ can't make the server sleep for minutes.
 
 ## Circuit breaker
 
-Per LLM config. After **5** transient/unknown failures within a 60 s window the
-breaker **opens** for 30 s (calls short-circuit straight to fallback / surface).
+Per LLM config, shared by every request in the process (2.8.0: before, each
+request had its own breaker, so failures never added up across requests and it
+rarely opened). After **5** transient/unknown failures within a 60 s window the
+breaker **opens** for 30 s. Requests then go to the configured fallback
+configuration, or fail at once with a message saying the configuration is paused
+and when it is tried again, instead of waiting for a timeout.
 After the open window one **half-open** probe is allowed; if it succeeds the
-breaker closes, if it fails it re-opens for twice as long (capped at 600 s). A run
+breaker closes, if it fails it re-opens for twice as long (capped at 120 s; 600 s
+before 2.8.0, so a provider that is back is used again within two minutes). A run
 of `permanent_auth` errors (a bad key) **never** trips the breaker — that's the
 operator's to fix, not something to lock the config out over. State is mirrored
 (best-effort, ≤5 s staleness) to `itmip_llm_circuit_state` so other search-head
@@ -108,7 +119,7 @@ default_retry_max_delay_ms = 8000
 default_total_call_budget_ms = 30000
 default_circuit_failure_threshold = 5
 default_circuit_open_duration_sec = 30
-default_circuit_max_open_duration_sec = 600
+default_circuit_max_open_duration_sec = 120
 respect_retry_after_header = true
 retry_after_cap_ms = 60000
 ```

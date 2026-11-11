@@ -4,8 +4,8 @@ sidebar_position: 11
 
 # Extending Adjutant AI — MCP servers and custom tools
 
-**App version:** 2.7.6
-**Last updated:** 2026-09-22
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Audience:** Splunk administrators connecting Adjutant AI to systems outside
 Splunk, or exposing Adjutant AI's governed agents to other AI agents.
 
@@ -65,8 +65,8 @@ click beside it or Escape does nothing. A missing name or endpoint marks **Gener
 
 | Field | Meaning |
 |---|---|
-| **Name** | Yours to choose, unique within the Org. |
-| **Short** | 1–8 characters. Becomes the prefix on every imported tool name, so two servers offering `search_pages` do not collide. |
+| **Name** | Yours to choose. Use one that is unique within the Org: it is how the server is named in lists, warnings and the audit trail. The short name below is the one Adjutant holds unique. |
+| **Short** | 1–8 characters. Becomes the prefix on every imported tool name, so two servers offering `search_pages` do not collide. From 2.8.0 it is unique within the Org: a duplicate is refused. |
 | **Transport** | **Streamable HTTP** (current) or **HTTP + SSE** (legacy). Both work — Streamable HTTP is a superset, so one code path serves them and a server that replies with either single JSON or an event stream is handled. Pick what the server documents; if in doubt, leave it on Streamable HTTP. |
 | **Endpoint URL** | The server's address. |
 | **Org / BU** | Who may use it. Imported tools can be narrowed further, never widened beyond this. |
@@ -75,6 +75,13 @@ click beside it or Escape does nothing. A missing name or endpoint marks **Gener
 **Network transports only.** A server that offers nothing but stdio is out of
 scope — the search head does not spawn long-lived child processes for this. If
 that is all you have, put a small HTTP adapter in front of it.
+
+**Addresses (2.8.0).** Every request is checked before it is sent. A private
+address is allowed; a link-local or cloud metadata address is always refused;
+a loopback address (127.0.0.1, ::1, localhost) only with **Allow loopback**
+ticked on the **Network** tab, which a Splunk MCP Server on the same search head
+needs. A redirect is followed only to the same host, and never from https to
+http. The detail is in [the tool catalogue](./tool-catalogue.md#mcp-server-addresses-280).
 
 ### The connection test
 
@@ -96,11 +103,18 @@ That is deliberate. An MCP server can advertise dozens of tools. Every one you
 import is described to the model on every turn, which costs tokens and dilutes
 its attention. Import the three you need, not the forty on offer.
 
+Imported MCP tools run when the assistant calls them, without asking you first for each call. Import
+only tools you are happy for the assistant to run.
+
+From 2.8.0 the list says so beside each tool that may change data: **destructive** when the server
+marks it destructive, **not marked read-only** when the server does not say it is read-only. The
+warning never stops an import; it is there so you decide with it in view.
+
 For each tool you keep:
 
 | Setting | What it does |
 |---|---|
-| **Exposed name** | What the model sees. Prefilled as `<short>_<upstream name>`. Editable, but two tools cannot share a name within the same Org/BU. |
+| **Exposed name** | What the model sees. Prefilled as `<short>_<upstream name>`. Editable, but unique wherever its Org and BU overlap another tool's (a BU of `*` overlaps every BU): a duplicate is refused. Tools that shared a name before 2.8.0 keep working and are flagged **duplicate name** until one is renamed. |
 | **Description addendum** | Your text, appended to the server's own description when the model reads it. Use it to say when *your* people should reach for this tool. |
 | **Short description** | For you, in the admin table. The model never sees it. |
 | **Category** | Groups the tool in the Tools tab. Grouping only — it changes nothing about behaviour. |
@@ -118,14 +132,20 @@ someone's behalf.
 
 ## 4. Keeping imported tools honest
 
-An upstream server can change under you. Adjutant does not poll for that: the
-check runs when you press **Refresh** on a server in **Tools → MCP servers**.
+An upstream server can change under you. Adjutant checks in two ways: when you press
+**Refresh** on a server in **Tools → MCP servers**, and, from 2.8.0, once a day by itself.
+Only a tool list the server returned successfully counts; a server that fails or cannot be
+reached changes nothing.
 
 | What changed | What happens |
 |---|---|
 | A tool's description or input schema | Flagged with a **drift** badge. **The change is not applied silently**: the model keeps seeing the description and schema you imported. To take the new version, un-import the tool and import it again (see the next row); re-enter your addendum, category and tags afterwards. |
-| A tool disappeared upstream | Disabled automatically and marked *removed upstream*. Past audit records stay valid. |
+| A tool disappeared upstream | **Refresh** disables it at once and marks it *removed upstream*, because you are looking at the result. The daily check is slower to act: a tool missing from one daily list is marked **missing upstream** and stays enabled; missing from the next day's list too, it is disabled. If it comes back it is enabled again, with a system message; a tool you disabled yourself stays disabled. Past audit records stay valid. |
 | A new tool appeared | Not imported. To add it, **Edit** the server, press **Test connection + list tools**, tick the new tool and save. |
+
+Agent templates whose allowed tools include a missing, removed or disabled tool are listed on
+the **Tools** tab and in one system message. `[mcp] daily_refresh = 0` in
+`itmip_ai_workbench.conf` turns the daily check off.
 
 Your edits survive all of this. The addendum, category, tags, exposed name and
 visibility are yours and are never overwritten by a refresh.
@@ -151,6 +171,21 @@ mid-answer.
 
 **How the credential is sent** is yours to specify — an auth header template such
 as `Bearer {token}` puts the stored secret where the server expects it.
+
+### Headers (2.8.0)
+
+- **Auth header name** is the header the credential goes in. Most servers use
+  `Authorization`; some take a token in a header of their own, such as `X-API-Key`.
+- **Static headers** are sent on every request: an instance URL, a read-only switch.
+  Their values are kept in Splunk's credential store, never in the KV Store; the editor
+  shows each stored header by name, with **Remove**, and never shows a value again. Type
+  a header with its value to add it or to replace its value.
+- `Authorization`, `Cookie`, `Host`, `Proxy-Authorization` and the credential's own
+  header cannot be static headers, and a credential typed into any static header is
+  refused: put it in the credential field.
+- Where an operator creates the secrets (`[stateless] secrets_write = operator`), the
+  save keeps the header names only and lists the secrets the operator must create; the
+  server's calls fail until they exist.
 
 ### OAuth-protected servers
 
@@ -178,7 +213,10 @@ connection can therefore carry its own:
   would otherwise reject.
 - **Customer authorisation hook** — for estates where an IAM gateway mints
   short-lived headers per call. The hook is told it is being asked for an MCP
-  target, so it can behave differently from an LLM call. See
+  target, so it can behave differently from an LLM call. From 2.8.0 the server
+  can name a **Hook credential ref**, a secret the platform reads and hands to the
+  hook, and a hook that returns an expiry has its headers cached until shortly
+  before they expire. See
   [the customer authorisation hook guide](../security/customer-authorisation-hook.md).
 
 ---
@@ -220,12 +258,14 @@ an agent) is [the custom-tools guide](./custom-tools-authoring.md).
 The other direction. Another AI agent discovers your governed agents and runs
 them, without being given the keys to Splunk.
 
-**Four tools are exposed, and no more:**
+**Six tools are exposed, and no more:**
 
 | Tool | Does |
 |---|---|
 | `adjutantai_list_agents` | Lists the agents published to MCP for one Org/BU |
-| `adjutantai_start_agent` | Starts an agent run, returns a run id immediately |
+| `adjutantai_start_agent` | Starts an agent run, returns a run id immediately; if the agent is already running, returns that run's id |
+| `adjutantai_list_flows` | Lists the integration flows published to MCP for one Org/BU |
+| `adjutantai_start_flow` | Starts a flow run, returns a run id immediately; if the flow is already running, returns that run's id |
 | `adjutantai_get_agent_status` | `queued` / `running` / `completed` / `failed` |
 | `adjutantai_get_agent_results` | The verdict, once finished |
 
@@ -253,12 +293,26 @@ Two more things must be true before a run will start:
 Listing an agent needs an authorised user for that Org/BU. **Starting one needs
 an administrator.**
 
+### Making an integration flow available
+
+An integration flow is published to MCP when its **active** version has an **MCP trigger**.
+Draw the trigger in the Integration Editor and activate that version. Listing and starting
+flows needs an administrator and the integration capability. Each start is written to the
+audit log before it is queued, as **Run now** is.
+
 ### Where the tools appear
 
 **Prefer Splunk's own MCP Server.** If `Splunk_MCP_Server` 1.2 or newer is
-installed, Adjutant registers the four tools into it automatically, and they
+installed, Adjutant registers the six tools into it automatically, and they
 appear at `/services/mcp` alongside Splunk's own. One endpoint, one token
 audience, one place to govern access.
+
+When Splunk's MCP Server does not take a tool, the **Published to MCP** card on an
+agent's **Agent modes** tab says which one and why: a tool it would not enable
+because another enabled tool's description is too similar (with that tool's
+name), or a tool it could not enable or remove (with the HTTP status). The card
+reads the registration's latest result from the last 15 minutes, and says so when
+it cannot read it or finds none.
 
 The app's standalone endpoint at `/services/itmip_llm/mcp_server` is a fully
 supported fallback for estates where Splunk's MCP Server is absent or older than
@@ -294,6 +348,9 @@ Worth knowing before you design around them.
 - **Per-user credentials on custom tools do not complete a call** (§7).
 - **Category does not route anything.** It groups the admin view. It does not
   influence which tools the model is offered.
+- **At most 4 requests at a time to one server** from each search-head process,
+  from 2.8.0; a server that keeps failing is paused briefly. See
+  [the tool catalogue](./tool-catalogue.md#mcp-server-load-280).
 - **Only agents with the Published to MCP mode on are reachable** over MCP, and only an administrator
   can start one.
 

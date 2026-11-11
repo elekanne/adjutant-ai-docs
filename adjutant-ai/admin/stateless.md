@@ -4,8 +4,8 @@ sidebar_position: 4
 
 # Stateless operation
 
-**App version:** 2.7.6
-**Last updated:** 2026-09-22
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Audience:** Splunk administrators running Adjutant AI on a search head that is
 rebuilt from an image.
 
@@ -164,6 +164,7 @@ healthy and cannot be restored from (§4.4).
 |---|---|---|
 | `restore_on_start` | `1` | Restore at boot. `0` boots ready without restoring — for a brand-new environment only |
 | `restore_timeout_seconds` | `600` | Exceeding it is `degraded`, never a partial run |
+| `kv_ready_timeout_seconds` | `300` | How long the boot waits for KV Store to report ready, never longer than `restore_timeout_seconds`. When it runs out, the boot is `failed` with `kvstore_starting` |
 | `allow_cold_start` | `0` | `1` lets an empty watermark mean "first run". A provisioning-window setting; prefer the per-integration marker (§13.3) |
 | `readiness_gate` | `1` | Refuse unattended runs until the boot says ready |
 | `write_through` | `1` | Write the object store before KV Store, and fail the caller if it refuses |

@@ -4,8 +4,8 @@ sidebar_position: 17
 
 # Customer authorisation hook
 
-**App version:** 2.7.6
-**Last updated:** 2026-09-22
+**App version:** 2.8.0
+**Last updated:** 2026-11-04
 **Audience:** whoever owns your IAM integration — the person who will write and
 maintain the hook file.
 
@@ -71,6 +71,10 @@ The hook runs only when:
    cannot invoke server-side Python; the checkbox is disabled in
    `browser_direct` mode.
 
+For an MCP server, the hook runs on every connection to it when **Use customer
+auth hook** is ticked on the server's **Network** tab; for a custom HTTP tool,
+when the tool's own hook checkbox is ticked.
+
 ## File location
 
 | Path | Purpose |
@@ -105,13 +109,17 @@ servicing so you can branch token policy if needed.
 
 | Key | Type | Always present | Notes |
 |-----|------|---|---|
-| `target_kind` | `str` | yes (0.6.0+) | `"llm"` / `"tool"` / `"mcp"`. Older hooks that don't branch on this still work — both `tool` and `mcp` flows pass through. |
+| `target_kind` | `str` | yes (0.6.0+) | `"llm"` / `"tool"` / `"mcp"`. Older hooks that don't branch on this still work — both `tool` and `mcp` flows pass through. A fourth value, `"source"`, is reserved for Change Forensics source reads, which are not in this release; a hook that branches should treat a value it does not know like `"mcp"`, or return `{}`. |
 | `splunk_session_key` | `str` | yes | Which key you get depends on the flow: the **calling user's** key for LLM calls; an **empty string** for custom tools and MCP servers; the app's **system** token for ServiceNow. See [Storing credentials](#storing-credentials). |
 | `splunk_user` | `str` | yes | Calling Splunk user name. Useful for per-user audit logging or per-user token routing. |
 | `body_preview` | `str` | yes (LLM path) | First ~256 chars of the outbound LLM request body. Use to route auth on prompt content when you must. Empty string on the tool / MCP paths. |
 | `llm_config` | `dict` | LLM flow only | The LLM configuration record. Useful keys: `name`, `endpoint`, `provider_kind`, `model`, `org_short`, `bu_short`. |
 | `tool_name`, `tool_target_url`, `tool_target_host`, `tool_method` | `str` | Tool flow | Identifies the custom HTTP tool the LLM is about to invoke. |
-| `mcp_server_id`, `mcp_server_name`, `mcp_endpoint_url`, `mcp_upstream_tool_name` | `str` | MCP flow | Identifies the upstream MCP server + tool. |
+| `mcp_server_name`, `mcp_endpoint_url` | `str` | MCP flow | The MCP server's name and endpoint. The hook runs once per connection, before any tool is chosen, so no tool name is passed. |
+| `org_short`, `bu_short` | `str` | MCP flow (2.8.0) | The caller's Organisation and Business Unit. |
+| `run_id` | `str` | MCP flow (2.8.0) | The agent run, or `""` for an interactive call. |
+| `credential` | `str` or `dict` | MCP flow (2.8.0) | The secret the server's **Hook credential ref** names, read for you (a `dict` when the stored secret is a JSON object); `""` when the server names none. See [Storing credentials](#storing-credentials). |
+| `source_connection`, `identity_mode` | `str` | MCP flow (2.8.0) | `""` for an MCP call; reserved for Change Forensics. |
 
 A typical hook that needs to mint different tokens per kind:
 
@@ -133,13 +141,27 @@ A `dict[str, str]`. Header name → header value. Empty dict means "no
 extra headers, but proceed". Non-string values get rejected by the
 caller with a `502`.
 
+For an MCP server (2.8.0) the hook may instead return the headers with
+their lifetime, and the platform caches them (see
+[Caching tokens](#caching-tokens)):
+
+```python
+return {"headers": {"Authorization": "Bearer " + token}, "expires_in": 3600}
+# or: {"headers": {...}, "expires_at": <epoch seconds>}
+```
+
+A plain header dict is never cached.
+
 **Errors:**
 
 Raise any exception to abort the request. The dispatcher returns
 `502` to the browser with `{"error": "customer_auth hook failed:
 <message>"}` and writes the full traceback to `splunkd.log`. This is
 true for all three flows — there is no silent fallback to an
-unauthenticated upstream call.
+unauthenticated upstream call. On an MCP server whose **Hook credential
+ref** cannot be read, the hook is not run and the call fails with *"The
+hook credential '<ref>' could not be resolved, so the customer auth hook
+was not run."*
 
 ## Storing credentials
 
@@ -180,17 +202,37 @@ The read succeeds only with a key that may read stored credentials:
 
 - **LLM calls** pass the calling user's key. The read works only if that user's role may
   read stored credentials (Splunk's `list_storage_passwords` capability, which ordinary users
-  do not have by default).
-- **Custom tools and MCP servers** pass no key, so the read fails and the call is refused.
+  do not have by default) and the entry's own permissions let that role read it. Adjutant AI
+  restricts the credentials it stores itself to administrators (2.8.0), but it never changes an
+  entry you created for your hook, such as `webeam_login`: set that entry's read permission
+  yourself, to the roles whose LLM calls use the hook.
+- **Custom tools** pass no key, so the read fails and the call is refused.
+- **MCP servers** pass no key either. From 2.8.0, name the secret in the server's **Hook
+  credential ref** (Network tab) instead: the platform reads it with its own token, by the
+  server's credential model (with **Per tenant**, `{org}` and `{bu}` in the name become the
+  caller's), and passes it as `context["credential"]`. Your hook never reads the store. Do not
+  log the credential or put it in an exception; the platform keeps it out of its own errors and
+  logs, but yours are yours.
 - **ServiceNow** passes the app's system token.
 
 ## Caching tokens
 
-The hook is called **once per request**, and its result is not cached for you. If minting a
-token costs an HTTP round-trip to your IAM gateway, that is added to every call.
+For LLM calls and custom tools the hook is called **once per request**, and its result is not
+cached for you. If minting a token costs an HTTP round-trip to your IAM gateway, that is added
+to every call.
 
-**Mint per call.** This release has no supported way to keep a token from one call to the
-next:
+**MCP servers (2.8.0): return an expiry, and the platform caches.** A hook that returns
+`{"headers": {...}, "expires_in": <seconds>}` (or `"expires_at"`) has those headers kept,
+encrypted in Splunk's credential store, until 60 seconds before they expire; until then the
+hook is not called for that server. An entry is kept per server, Org, BU and hook credential
+name, so two Orgs, or two technical users on one server, never share a token. If the server
+rejects cached headers (401 or 403), the platform drops them, calls the hook once more and
+retries once; a second rejection fails the call. A call that finds another one minting the
+same entry waits a second for its result, and otherwise calls the hook as well, so make
+minting safe to run twice at once.
+
+**LLM calls and custom tools: mint per call.** This release has no supported way to keep a
+token from one call to the next there:
 
 - **A module-level cache does not work.** The hook file is re-read and re-executed from disk
   on every call, so you can edit it and see the change without restarting splunkd. A
@@ -202,7 +244,7 @@ next:
   all of them.
 
 Many gateways answer in a few milliseconds on the same network, so minting per call is
-usually affordable. The shipped example (`bin/customer_authorisation.py`) and the worked
+usually affordable. The shipped example (`bin/customer_authorisation.py`) and the first worked
 example below both do this.
 
 ## Worked example: fictional WebEAM
@@ -271,6 +313,44 @@ def get_request_headers(context):
     }
 ```
 
+## Worked example: an MCP server behind the gateway (2.8.0)
+
+The MCP server is registered with **Use customer auth hook** ticked and **Hook credential
+ref** set to `gateway_mcp_user`, a secret holding a JSON object such as
+`{"client_id": "...", "client_secret": "..."}`. The platform reads it and passes it in;
+the hook returns an expiry, so the token is minted about once an hour per server and tenant
+rather than on every call. The gateway URL and fields are fictional.
+
+```python
+import json
+import urllib.parse
+import urllib.request
+
+
+def _mcp_headers(context):
+    cred = context["credential"]          # the stored JSON object, read for you
+    body = urllib.parse.urlencode({
+        "grant_type": "client_credentials",
+        "client_id": cred["client_id"],
+        "client_secret": cred["client_secret"],
+    }).encode("utf-8")
+    req = urllib.request.Request("https://gateway.example.com/oauth/token",
+                                 data=body, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        payload = json.loads(resp.read())
+    return {"headers": {"Authorization": "Bearer " + payload["access_token"]},
+            "expires_in": int(payload.get("expires_in", 3600))}
+
+
+def get_request_headers(context):
+    if context.get("target_kind") == "mcp":
+        return _mcp_headers(context)
+    return {}
+```
+
+The headers reach the server in this order, the later winning: the server's **static
+headers**, then its stored credential in the **Auth header name** header, then the hook's.
+
 ## Security model
 
 - The hook runs in the splunkd Python process as the splunkd user.
@@ -302,9 +382,10 @@ re-running prints whatever headers the gateway gives you.
 
 ## Operational notes
 
-- Hook latency lands on every LLM request. Keep the hook fast; if it mints
-  tokens, cache them in KVStore as shown in [Caching tokens](#caching-tokens).
-  A module-level cache does not survive between calls.
+- Hook latency lands on every LLM request. Keep the hook fast. For an MCP
+  server, return an expiry and the platform caches the headers (see
+  [Caching tokens](#caching-tokens)); for LLM calls and custom tools, mint per
+  call. A module-level cache does not survive between calls.
 - A broken hook fails the LLM call (`502` to the browser). The user
   sees a clear error in the Console. Other LLM configs without
   `customer_auth_enabled` are unaffected.

@@ -4,7 +4,7 @@ sidebar_position: 8
 
 # Tool catalogue
 
-**App version:** 2.7.6
+**App version:** 2.8.0
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins managing which tools the assistant may use, and how
 they are scoped per Org and Business Unit.
@@ -180,7 +180,7 @@ that need more than a name:
   factoring, token binding, XML escaping and layout. It is the only tool that
   creates a dashboard. With
   `target: "studio"` it builds a Dashboard Studio dashboard, only for **Build a
-  Dashboard Studio dashboard** (preview) or a copy of it.
+  Dashboard Studio dashboard** or a copy of it.
   `splunk_revise_dashboard` patches a published dashboard; only presentation and
   narrative fields can change, and anything structural is refused by name. It
   revises Simple XML dashboards only: a Dashboard Studio dashboard is changed by
@@ -845,6 +845,85 @@ If step 3 worked but the editor's Test connection still fails, the
 cert is a constraints-missing self-signed leaf, so tick **Skip TLS
 certificate verification** as a fallback and you're moving.
 
+On the Network tab, also tick **Allow loopback**: the server is on this
+search head, and 2.8.0 refuses a loopback address without it.
+
+### MCP server addresses (2.8.0)
+
+Every request to an MCP server is checked before it is sent, and the
+address that was checked is the one connected to. Through a proxy, the
+proxy resolves the name itself.
+
+- A **private** address (10.x, 172.16–31.x, 192.168.x) is allowed: a
+  gateway in your own network.
+- A **link-local or cloud metadata** address (169.254.x.x, and the
+  metadata services' other addresses) is always refused.
+- A **loopback** address (127.0.0.1, ::1, localhost) is refused unless
+  the server has **Allow loopback** ticked on its Network tab. A Splunk
+  MCP Server on the same search head needs it. A server registered on a
+  loopback address before 2.8.0 gets the flag once at the upgrade, with a
+  system message naming it.
+- A **redirect** is followed only to the same host, and never from https
+  to http, because the request carries the server's credential.
+  Otherwise the call fails with a message naming the target: set the
+  endpoint URL to the address the server redirects to.
+
+### MCP server load (2.8.0)
+
+- At most **4** requests are in flight to one MCP server from each
+  search-head process; a further request waits for one to finish.
+- A **429** (rate limited) that asks to wait 5 seconds or less is waited
+  out once. A longer wait, no wait given, or a second 429 fails the call
+  as rate limited, without retrying.
+- After **5** outages within a minute (no answer, a 5xx, or a 429 that
+  was not waited out), calls to that server are paused for 30 seconds,
+  then tried again; each pause that ends in another failure doubles, up
+  to 2 minutes. An authentication failure, a refused address or a tool's
+  own error never pauses a server.
+
+### Daily refresh (2.8.0)
+
+Once a day Adjutant reads every MCP server's tool list again, so a tool
+that was renamed or removed upstream is noticed before a call fails.
+
+- Only a list the server returned successfully counts; a failed or
+  unreachable server changes nothing.
+- A tool missing from one daily list is marked **missing upstream** and
+  stays enabled. Missing from the next day's list too, it is disabled.
+  If it comes back it is enabled again, with a system message; a tool you
+  disabled yourself stays disabled.
+- **Refresh** on the Tools tab still disables a missing tool at once,
+  because you are looking at the result.
+- Agent templates whose allowed tools include a missing, removed or
+  disabled tool are listed on the Tools tab and in one system message.
+- `[mcp] daily_refresh = 0` in `itmip_ai_workbench.conf` turns it off.
+
+### Names must be unique (2.8.0)
+
+- A server's **short name** is unique within its Org, and an imported
+  tool's **name** is unique wherever its Org and BU overlap another
+  tool's (a BU of `*` overlaps every BU). Registering or importing a
+  duplicate is refused; so is renaming into one.
+- Servers and tools that already shared a name before 2.8.0 keep working
+  and can still be edited. They are flagged in the list ("short name also
+  used", "duplicate name") until one of them is renamed or removed. A
+  call to a duplicate tool name uses the tool in the caller's own scope.
+
+### MCP server headers (2.8.0)
+
+- **Auth header name** is the header the credential goes in
+  (`Authorization` unless the server wants another, such as `X-API-Key`).
+- **Static headers** are sent on every request. Their values are kept in
+  Splunk's credential store, never in the KV Store; the editor lists them
+  by name only. `Authorization`, `Cookie`, `Host`, `Proxy-Authorization`,
+  the credential's own header and a credential typed into any header are
+  refused.
+- Where an operator creates the secrets (`[stateless] secrets_write =
+  operator`), the save keeps the names only and lists the secrets to
+  create; calls fail until they exist.
+- Headers are applied in this order, the later winning: static headers,
+  the credential, the customer auth hook.
+
 ---
 
 ## Custom tools / MCP behind an IAM gateway
@@ -881,6 +960,11 @@ Composition rules:
 - Cache hits do NOT re-run the hook (response is served from the
   per-(tool, args) cache). The audit row's `customer_auth_used`
   field distinguishes fresh gateway calls from cache hits.
+- MCP servers (2.8.0): the server can name a **Hook credential ref**,
+  which the platform reads and passes to the hook as
+  `context["credential"]`, and a hook that returns its headers with an
+  expiry has them cached until shortly before they expire. See
+  [the customer authorisation hook guide](../security/customer-authorisation-hook.md).
 - The cache key follows the tool's credential model. With the `global`
   model it is (tool, args) and is **not** scoped per user or per Org;
   with `per_tenant` it is (tool, Org, BU, args); with `per_user` it is
@@ -910,6 +994,7 @@ scheduled integration, not by the interactive dispatcher:
 |---|---|---|
 | `splunk_writer` | the integration contract resolves to a non-empty **output allowlist** | Lands a batch of records into one Splunk destination: `kvstore` (idempotent upsert via key fields), `index_hec`, `index_spool` or `index_metric`. Destinations are restricted to the contract's allowlist and the tool cannot widen it. The writer never creates indexes. |
 | `network_input_source_discover` | the Org has the network-policy surface | Proposes input sources from what an approved device reports about its neighbours (CDP/LLDP on IOS and NX-OS, security contexts on a multi-context ASA, managed device records from FMC). Writes rows with status `proposed`, **no credential and no adapter**: it can never add, approve or credential a source. |
+| `change_timeline`, `change_activation`, `change_detail`, `change_score` | the run's agent template names one (Change Forensics, part of the Splunk Platform edition: Enterprise or higher, Splunk 9.4 or newer) | Read-only Change Forensics tools: the changes in a scope before an incident from the change ledger plus a live top-up, when each took effect and was first used, one change in full (values only on request, secret-scanned), and the deterministic ranking with the run's write-once result bundle. A model cleared below the evidence's class gets counts only. |
 
 ### Which field actually decides what a scheduled integration can do
 
@@ -944,6 +1029,43 @@ The writer's `write_mode` accepts `upsert` and `append` only. There is
 deliberately no whole-collection replace: removing records is a separate,
 explicitly scoped operation, so a batch that arrives short cannot delete
 what it did not carry.
+
+Into an index (`index_hec`, `index_hec_token`, `index_spool`,
+`index_metric`), `write_mode` has no effect: every write appends. An
+integration that reads its whole source on every run and lands it into an
+index therefore writes the same events again on each run. That covers any
+source without a watermark the runner reads from. A Splunk source with a
+watermark is read by index time instead, so each run reads only the events
+indexed since the last run it verifiably wrote
+(`[agent_runner] splunk_read_lag_seconds` sets how far behind the
+indexers' clock a read stops, 300 seconds by default).
+Adjutant warns about this combination:
+
+- in the mapping's lint;
+- on the integration's page;
+- in the reply when you create, change, enable or run such an integration;
+- in the run's evidence;
+- in a system message for administrators, at most once a day per
+  integration.
+
+A mapping with a snapshot watermark is exempt, because each run is then
+its own labelled snapshot.
+
+Adjutant also checks whether an index holds the records it wrote more
+than once. A write over HEC is checked right after it is verified. Events
+written through the spool (`index_spool`) only become searchable later, so
+they are checked at the next run, which says so and names the previous
+run if it finds duplicates. Writes into a metric index (`index_metric`)
+are not checked for duplicates.
+
+Every integration run ends its reply with its own record counts: read,
+dropped by a filter, refused (with the reason), held for approval,
+written, and read but not landed. They come from the runner, not from the
+model, and they add up to the records read. A model may also state its
+counts; where they differ from the run's, the reply says so and the run's
+evidence records `reply_counts_mismatch`. Each step of a landing must
+account for every record it was given; when one does not, the evidence
+records `counts_not_conserved`.
 
 ### Where the three integration surfaces sit
 

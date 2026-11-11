@@ -4,7 +4,7 @@ sidebar_position: 10
 
 # Knowledge layer
 
-**App version:** 2.7.6
+**App version:** 2.8.0
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins who decide what reference knowledge the assistant may use, and who want
 to know what the assistant reads and what it leaves behind in Splunk.
@@ -18,7 +18,7 @@ sits beside the three other building blocks:
 |---|---|---|
 | Tool | A function the assistant can call | [Tool catalogue](./tool-catalogue.md) |
 | Skill | A reusable rule the assistant must follow | [Skills](./skills.md) |
-| Agent template | A governed task: its steps, its tools and its skills | [Tools and agent templates](./tools-and-playbooks.md) |
+| Agent template | A governed task: its steps, its tools and its skills | [Agents and tools](./tools-and-playbooks.md) |
 | Knowledge | Reference material the assistant pulls when it needs it | this page |
 
 This page also names the [knowledge objects the assistant creates in
