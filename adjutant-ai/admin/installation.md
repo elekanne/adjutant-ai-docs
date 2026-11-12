@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # Installation guide — Adjutant AI
 
-**App version:** 2.8.0
+**App version:** 2.8.1
 **Last updated:** 2026-11-04
 
 This guide walks a Splunk administrator through deploying **Adjutant

@@ -7,12 +7,12 @@ sidebar_position: 19
 Every release in full: what is new, what changed and what was fixed, with the reasons. The short
 summary for each release is on the Splunkbase listing.
 
-**App version:** 2.8.0
-**Last updated:** 2026-11-10
+**App version:** 2.8.1
+**Last updated:** 2026-11-11
 
 > **About version numbers.** Releases once numbered 0.10–0.13 were renumbered to
 > 1.0–1.3 to reflect production maturity — no behaviour changed. The current release is
-> **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
+> **2.8.1**, a maintenance release on **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
 > request and lets you stop it, and **multi-source reconciliation** arrives as a Preview.
 > 2.7.0 sits on top of **2.5.9**'s setup wizard that says which model actually answered and why a
 > gateway lists none, a ninth option for self-hosted and in-house models, and connection checks that
@@ -31,6 +31,103 @@ summary for each release is on the Splunkbase listing.
 > included below.
 
 ---
+
+## 2.8.1
+
+- **Fixed:** a value in a link for one of a dashboard's filter fields (its dropdowns and other inputs) can
+  no longer run a search of its own: the Outcome Ledger's Organisation, business unit and agent
+  conclusion; the Integration Ledger's Organisation; AI Activity's Organisation, business unit, user,
+  agent and status; Resource Consumption's ORG and agent; CMDB Quality's "Not seen for"; and the Behaviour
+  (OCSF) view's Org. Each filter now passes a plain value, which is compared with the field, never added
+  to the search.
+- **Changed:** a link saved before 2.8.1 that sets the Outcome Ledger's Organisation, business unit or
+  agent conclusion, or the Integration Ledger's Organisation, in its old form (for example
+  `form.sel_org=org_short="ACME"`) now shows no data: the old value is compared as a plain value and
+  matches nothing. Open the view and pick the filter again, then save the new link. Links that set the
+  other filters work as before.
+- **Fixed:** a Splunk search made by an unattended run, and a flow's read of a Splunk lookup or index, now
+  end when the run's time runs out, also when Splunk is still busy with heavy final processing, such as
+  counting a great many distinct values. The search is stopped at that point, and the agent gets the rows
+  found so far, marked "partial (the run's time ran out)". A search that still has not answered 5 seconds
+  later is cancelled, and the agent is told the run's time ran out before it finished; a flow's read that
+  is cut short or cancelled stops the flow before it writes anything. A flow's read also stops after 300
+  seconds whatever time the run has left, and then says that it reached its 300-second limit. This fixes
+  the 2.8.0 known issue, where such a search went on past the run's time until the watchdog stopped the
+  run.
+- **Fixed:** Agent Observability: **Send test trace** now shows the ID of the trace it sent, so you can
+  find the test trace at the destination. The tool-step events of a Console turn, in the telemetry index,
+  now carry the same trace ID as the turn's exported trace. An unattended run sends no tool-step events:
+  it is exported as a trace of its own (source `run`), with its model and tool calls as spans when their
+  timings were recorded.
+- **Fixed:** when Adjutant's compiler replaces a panel's search with a faster one, the answer says
+  that the compiler made the change. Before, an answer could say that Splunk rewrote the search,
+  although Splunk only runs the search the compiler gives it. The publish result now names
+  *Adjutant's compiler*, and an answer that credits Splunk with the rewrite is sent back to the
+  model to be rewritten before you see it.
+- **Changed:** in History › Splunk Knowledge Objects, the Type column shows Splunk's own icon for each type: the
+  dashboard, report and alert icons of Splunk's left bar, and a report with a clock for a scheduled report.
+- **Fixed:** an alert whose schedule is switched off is listed as an Alert, not as a Report, with the tag *Not
+  scheduled: it does not run*. Splunk's own Alerts page does not list it.
+- **New:** **⋮ › Edit schedule…** on a report or an alert, in History › Splunk Knowledge Objects and on the Console's
+  created-objects card, laid out like Splunk's *Edit Schedule*: the schedule on or off, a preset or a cron expression,
+  the time range, the priority and the window. It is offered only when Splunk lets you change the object, and it is
+  written with your own Splunk session. Without the capability to schedule searches the item says why; the priority
+  and the window each need their own capability too. If the object's schedule was changed in Splunk after you opened
+  the dialog, it shows Splunk's values and saves only when you choose **Save anyway**.
+- **New:** **⋮ › Edit alert…** on an alert, laid out like Splunk's *Edit Alert*: when it triggers (a number of
+  results, hosts or sources compared with a threshold, a custom condition, or Per-Result for a real-time alert), once
+  or for each result, throttling, severity and how long a triggered alert is listed. The same rules as Edit schedule:
+  offered only when Splunk lets you change the alert, only the settings you change are saved, and a change made in
+  Splunk meanwhile is shown before anything is overwritten.
+- **New:** **Trigger actions** in Edit alert and Edit schedule: add, remove and edit an alert's or a report's
+  actions, every installed one, email and webhook included, with each action's own fields and labels. The changes are
+  saved with the rest of the dialog in one go. A password field is always shown empty: its value is never shown and
+  never returned by Adjutant, and it is changed only when you type a new one. Only the email message and an action's
+  multi-line fields can hold line breaks; other settings stay on one line. An action this page can't edit is kept as
+  it is.
+- **Fixed:** in History › Splunk Knowledge Objects and on the Console's created-objects card, **Visibility** and
+  **Delete** work on an object you own that is already shared with the app or with all apps. 2.8.0 refused them with
+  "is not this object's own path", because Splunk keeps a shared object under a different path than a private one.
+- **Fixed:** Visibility and Delete also work for a user whose Splunk user name is an email address (common with
+  single sign-on), whether Splunk writes the `@` in the object's address as is or encoded.
+- **Changed:** when Adjutant AI itself stops a Visibility or Delete request because the object's address does not
+  match the object, the message says so, and that nothing was changed. It no longer reads "Splunk did not save this",
+  since Splunk never received the request. The address is under Details.
+- **Fixed:** on the light themes (Splunk Classic (Light) and Light Minimal), links in Adjutant AI, such as the names in
+  History › Splunk Knowledge Objects, were Splunk's light blue on white and hard to read. They now use a darker blue.
+  The dark themes keep Splunk's link colour.
+- **New:** History › Splunk Knowledge Objects has an **Owner** column and an **Owner** filter: **Mine** (the default,
+  the list as before) or **All in this app**, which also lists the objects others share in the app you opened Adjutant
+  AI from. Only that app's objects are listed. An object shared without an owner shows *Shared (no owner)*. The ⋮
+  offers only what Splunk allows on each object, and says why for the rest. At most 2,000 objects of one type are
+  listed, and the page says when there are more.
+- **Changed:** the ⋮ menu of a knowledge object and its dialogs work by keyboard alone: the open menu takes the focus,
+  the arrow keys move through it, and the focus goes back to the ⋮ when a dialog or the delete question closes. After a
+  delete, the focus moves to the next object's ⋮. An option you can't use stays reachable, and a screen reader reads
+  why, as well as each field's help.
+- **Fixed:** when Adjutant AI builds a dashboard differently from what was asked, the answer can now say why. For
+  example: it is built as Simple XML because Simple XML was asked for, a filter's default was read from its label, an
+  input lists the values found in the events, a filter does not apply to a panel, or a panel's HTML is shown as text.
+  Since 2.7.6 these reasons were worked out but never passed on to the agent writing the answer.
+- **Changed:** an agent that writes metric data does so only with `mcollect` into a metrics index, with Splunk's
+  default `mcollect_stash` sourcetype, which Splunk's documentation lists as not counted against the licence.
+- **Fixed:** making a shared knowledge object private with **Visibility** said *Splunk did not save this: Could not
+  find object*, although Splunk had saved it: the object was read again at the address it had before. It is now read
+  where it lives after the change. If that read fails after a save that worked, the message says it was saved and asks
+  you to refresh the list; Edit schedule and Edit alert do the same.
+- **Fixed:** four headline numbers dropped their decimal: Unattended CPU on the Resource Monitor (0.4 s read "0 s"),
+  the agreement rate and coverage on the Outcomes dashboard, and Analyst agreement on the Outcome Ledger now show one
+  decimal, as their searches compute.
+- **Changed:** the **⋮** on the Console's *Created in Splunk* card reads the object in its owner's space or the app's,
+  never by name across all users, so it can no longer open another user's object of the same name. An object from an
+  earlier version shows no **⋮** there, and a line says to use History › Splunk Knowledge Objects.
+- **Fixed:** adding an action in **Edit alert** or **Edit schedule** said the object *was changed in Splunk after you
+  opened this*, although nobody had changed it: the dialog compared Splunk's full object with the shorter one in the
+  list. Both dialogs now read the object itself when they open, and a real change made in Splunk meanwhile is still
+  shown before anything is saved.
+- **Known issue:** Splunk acts on a cancel only when it can, so a search cancelled in the middle of
+  such a calculation can go on using Splunk's processing for up to about a minute; the run itself has
+  already ended on time.
 
 ## 2.8.0
 

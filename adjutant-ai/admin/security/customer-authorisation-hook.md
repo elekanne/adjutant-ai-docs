@@ -4,7 +4,7 @@ sidebar_position: 17
 
 # Customer authorisation hook
 
-**App version:** 2.8.0
+**App version:** 2.8.1
 **Last updated:** 2026-11-04
 **Audience:** whoever owns your IAM integration — the person who will write and
 maintain the hook file.

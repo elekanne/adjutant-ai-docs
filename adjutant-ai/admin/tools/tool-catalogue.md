@@ -4,7 +4,7 @@ sidebar_position: 8
 
 # Tool catalogue
 
-**App version:** 2.8.0
+**App version:** 2.8.1
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins managing which tools the assistant may use, and how
 they are scoped per Org and Business Unit.
@@ -992,7 +992,7 @@ scheduled integration, not by the interactive dispatcher:
 
 | Tool | Advertised when | What it does |
 |---|---|---|
-| `splunk_writer` | the integration contract resolves to a non-empty **output allowlist** | Lands a batch of records into one Splunk destination: `kvstore` (idempotent upsert via key fields), `index_hec`, `index_spool` or `index_metric`. Destinations are restricted to the contract's allowlist and the tool cannot widen it. The writer never creates indexes. |
+| `splunk_writer` | the integration contract resolves to a non-empty **output allowlist** | Lands a batch of records into one Splunk destination: `kvstore` (idempotent upsert via key fields), `index_hec`, `index_spool` or `index_metric`. Destinations are restricted to the contract's allowlist and the tool cannot widen it. The writer never creates indexes. Metric data is written only through `index_metric`, which uses Splunk's default `mcollect_stash` sourcetype; Splunk's documentation lists it as not counted against the licence. Agents are told never to write metrics with a sourcetype of their own, over HEC, or through a spool. |
 | `network_input_source_discover` | the Org has the network-policy surface | Proposes input sources from what an approved device reports about its neighbours (CDP/LLDP on IOS and NX-OS, security contexts on a multi-context ASA, managed device records from FMC). Writes rows with status `proposed`, **no credential and no adapter**: it can never add, approve or credential a source. |
 | `change_timeline`, `change_activation`, `change_detail`, `change_score` | the run's agent template names one (Change Forensics, part of the Splunk Platform edition: Enterprise or higher, Splunk 9.4 or newer) | Read-only Change Forensics tools: the changes in a scope before an incident from the change ledger plus a live top-up, when each took effect and was first used, one change in full (values only on request, secret-scanned), and the deterministic ranking with the run's write-once result bundle. A model cleared below the evidence's class gets counts only. |
 

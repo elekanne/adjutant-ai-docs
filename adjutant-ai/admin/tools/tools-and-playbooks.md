@@ -4,7 +4,7 @@ sidebar_position: 7
 
 # Overview: agents and built-in tools
 
-**App version:** 2.8.0
+**App version:** 2.8.1
 **Last updated:** 2026-11-09
 **Audience:** Splunk admins, integrators and reviewers who need one flat
 reference of everything that ships in the box: every agent template (a ready

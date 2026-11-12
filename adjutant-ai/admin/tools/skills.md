@@ -4,7 +4,7 @@ sidebar_position: 9
 
 # Skills
 
-**App version:** 2.8.0
+**App version:** 2.8.1
 **Last updated:** 2026-10-28
 **Audience:** Splunk admins who decide what rules shape the assistant's work, and who edit
 skills or agent templates.

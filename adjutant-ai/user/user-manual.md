@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.0
+**App version:** 2.8.1
 **Last updated:** 2026-11-04
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
@@ -317,7 +317,7 @@ The response block gives you more than prose:
 - **Created in Splunk** — a card listing each object, with a pill saying
   *Created / Updated / Linked / Noted on / Acknowledged*, and a
   **"Click here to view &lt;kind&gt; →"** button that jumps straight to it.
-  A dashboard, report, alert, saved search or lookup also has a **⋮** with:
+  A dashboard, report, alert, saved search or lookup also has a **⋮** (none on an earlier version's object) with:
   - **Visibility…** — who can see it, as in Splunk's own *Edit Permissions*.
     It shows the owner and app, what the object is now (*Currently: …*), and
     **Display for**: *Owner (private)*, *This app* or *All apps*. While you pick
@@ -329,6 +329,39 @@ The response block gives you more than prose:
     why. Most user roles can keep objects private only: sharing with an app
     needs write permission on that app, which your administrator grants.
     Roles already set that you can't change stay as they are.
+  - **Edit schedule…** (a report or an alert) — when and how it runs, as in
+    Splunk's own *Edit Schedule*: **Run on a schedule** on or off; the
+    **Schedule**, a preset (every hour, day, week or month) or a **Cron
+    expression**; the **Time range** (*Earliest* and *Latest*, in Splunk's time
+    modifiers); **Schedule priority**; and **Schedule window** (*auto*, *0* for
+    none, or minutes). Offered only when Splunk lets you change the object.
+    Scheduling needs a capability your administrator grants; without it the
+    item says so. The priority and the window each need their own capability,
+    and are greyed out with the reason when you lack it. Only the settings you
+    change are saved. If someone changed one of them in Splunk after you opened
+    the dialog, it shows Splunk's values and waits: **Save anyway** replaces
+    them with yours, **Cancel** keeps Splunk's.
+  - **Edit alert…** (an alert) — when it triggers, as in Splunk's own *Edit
+    Alert*: **Trigger alert when** *Number of Results*, *Number of Hosts* or
+    *Number of Sources* (compared with a **Threshold**: *Greater than*, *Less
+    than*, *Equal to*, *Not equal to*, *Drops by* or *Rises by*), *Custom* (a
+    search run on the alert's results), or, for a real-time alert,
+    *Per-Result*; **Trigger** *Once* or *For each result*; **Throttle** (for
+    how long, and for each result the fields whose values it suppresses);
+    **Severity**; and **Expires**. Only what applies to your choice is shown
+    and saved; switching the trigger clears the settings of the old one.
+    Offered only when Splunk lets you change the alert, with the same **Save
+    anyway** question as Edit schedule.
+  - **Trigger actions** (in Edit alert and Edit schedule) — the actions that
+    run when it triggers, as in Splunk's own *Trigger Actions*: each enabled
+    action with its fields, **Remove**, and **Add an action** for any installed
+    one (email, webhook, add-on actions). Labels and help come from the
+    action itself. Required fields must be filled before Save. A password
+    field is always empty: its value is never shown and never returned by
+    Adjutant; type a new one to replace it. Only the email message and an
+    action's multi-line fields can hold line breaks. An action the page
+    can't edit is listed and kept as it is. The actions are saved together
+    with the rest of the dialog.
   - **Delete…** — removes the object from Splunk after you confirm it by name.
     Offered only when Splunk lets you delete it.
 
@@ -732,23 +765,31 @@ tab, needs Professional or higher.
 
 ### Splunk Knowledge Objects
 
-Every knowledge object you **own** in the app you opened Adjutant AI from, however it was made:
-dashboards, reports, alerts, saved searches, lookup files and definitions, macros, event types, data
-models, field extractions and aliases, tags, workflow actions and more. The page names the app (*The
-objects you own in &lt;app&gt;.*); open Adjutant AI from another app to see that app's objects. An
-object another app shares with all apps is not listed. Only objects still in Splunk are listed, and
-only yours (an administrator also sees only their own here). Splunk reads them with your own session.
+The knowledge objects of the app you opened Adjutant AI from, however they were made: dashboards,
+reports, alerts, saved searches, lookup files and definitions, macros, event types, data models, field
+extractions and aliases, tags, workflow actions and more. The **Owner** filter decides whose:
+**Mine** (the default) lists the objects you own; **All in this app** also lists those others share in
+this app, as far as Splunk lets you read them. The page names the app and the filter (*The objects you
+own in &lt;app&gt;.*); open Adjutant AI from another app to see that app's objects. An object another app
+shares with all apps is not listed. Only objects still in Splunk are listed. Splunk reads them with your
+own session. At most 2,000 objects of one type are listed; when there are more, a notice says how many
+there are, and the rest are in Splunk's own list.
 
-- **Columns**: name (click it to open the object in Splunk), type, **visibility**
-  (*Private*, *App* or *All apps*), date, **created by** (*Adjutant AI* or *Other*), and the **⋮**
-  (Visibility and Delete, as in [Reading the answer](#reading-the-answer)).
+- **Columns**: name (click it to open the object in Splunk), type, **owner** (the owner's Splunk user
+  name; *Shared (no owner)* for an object shared without one), **visibility** (*Private*, *App* or *All
+  apps*), date, **created by** (*Adjutant AI* or *Other*), and the **⋮** (Visibility, Edit schedule, Edit
+  alert and Delete, as in [Reading the answer](#reading-the-answer)). The ⋮ offers only what Splunk lets
+  you do with that object; on someone else's object that is usually nothing, and each item says why.
+- **Type** shows Splunk's own icon beside the type's name. A scheduled report has a clock on its icon and a
+  *Scheduled* tag. An alert is any saved search with a trigger condition, so an alert whose schedule is switched off
+  is still listed as an *Alert*, tagged *Not scheduled: it does not run* (Splunk's own Alerts page does not list it).
 - **Date**: *Created …* when Adjutant AI recorded creating the object, otherwise *Updated …* (Splunk
   keeps no creation time). Shown in your Splunk time zone (your Preferences), named in the column
   header.
 - **Created by** is *Adjutant AI* when your Agent History or a compiled dashboard records creating
   it. An entry you deleted from Agent History is not known, and an object made again outside
   Adjutant AI under the same name still shows *Adjutant AI*.
-- Newest first. Click a column header to sort by it. Filter with the search box and the **Type**,
+- Newest first. Click a column header to sort by it. Filter with the search box and the **Owner**, **Type**,
   **Created by**, **Visibility** and **Date** pickers; **Clear filters** resets them, and
   **Refresh** reads Splunk again. 50 rows a page.
 - If Splunk refuses one type (a lookup endpoint you may not read, say), the rest are listed and a
