@@ -4,8 +4,8 @@ sidebar_position: 6
 
 # LLM reliability — retry, fallback & circuit breaker
 
-**App version:** 2.8.1
-**Last updated:** 2026-09-22
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk admins configuring failover between AI connections, and
 anyone diagnosing why a run failed.
 

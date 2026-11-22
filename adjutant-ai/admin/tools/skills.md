@@ -4,8 +4,8 @@ sidebar_position: 9
 
 # Skills
 
-**App version:** 2.8.1
-**Last updated:** 2026-10-28
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk admins who decide what rules shape the assistant's work, and who edit
 skills or agent templates.
 
@@ -70,7 +70,7 @@ code:
 Titles and agent template names are quoted exactly as the app shows them.
 
 <!-- generated:skills-summary (scripts/gen_knowledge_docs.ts; do not edit) -->
-The app ships **52 skills**.
+The app ships **51 skills**.
 
 | Skill | Title in the app | Category | Status | Agent templates |
 |---|---|---|---|---|
@@ -81,8 +81,6 @@ The app ships **52 skills**.
 | [spl-review-evidence](#spl-review-evidence) | Proving a rewrite is equivalent | search | Operational | 1 |
 | [spl-perf-priorities](#spl-perf-priorities) | SPL performance priorities | search | Operational | 39 |
 | [spl-validation-loop](#spl-validation-loop) | SPL validation + self-correct loop | search | Operational | 40 |
-| [dashboard-xml-discipline](#dashboard-xml-discipline) | Simple XML dashboard discipline | dashboards | Operational | 1 |
-| [dashboard-xml-validation-loop](#dashboard-xml-validation-loop) | Simple XML dashboard validation + render-check loop | dashboards | Operational | 2 |
 | [dashboard-proof-required](#dashboard-proof-required) | Every artifact implies a proof dashboard | dashboards | Operational | 16 |
 | [viz-best-fit](#viz-best-fit) | Visualization best-fit selection | dashboards, visualization | Operational | 16 |
 | [alert-companion-dashboard](#alert-companion-dashboard) | Alerts never ship alone — companion dashboard mandatory | alerts | Operational | 3 |
@@ -125,6 +123,7 @@ The app ships **52 skills**.
 | [explain-dashboard-style](#explain-dashboard-style) | The explanation dashboard — house style, one look every run | search-authoring | Operational | 1 |
 | [spl-cim-model-gaps](#spl-cim-model-gaps) | A CIM search can be perfect and still return nothing | search-authoring | Operational | 1 |
 | [spl-inline-comment-rules](#spl-inline-comment-rules) | Commenting a search so it still runs | search-authoring | Operational | 1 |
+| [spl-command-explainer](#spl-command-explainer) | Explaining one command from this instance's own grammar | search-authoring | Operational | 1 |
 | [spl-intent-coverage](#spl-intent-coverage) | Design the SPL from the request, and cover every part of it | search | Operational | 1 |
 <!-- /generated:skills-summary -->
 
@@ -143,7 +142,7 @@ Sets the baseline output rules: plain English with markdown structure, SPL, XML,
 - **Title in the app:** General output style rules
 - **Category:** general. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** every agent template except General and Default (91 of 93)
+- **Agent templates:** every agent template except General and Default (92 of 94)
 - **Tools it steers:** `splunk_list_sourcetypes`, `splunk_describe_sourcetype`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -244,38 +243,6 @@ Makes the assistant validate every search against the user's environment before 
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts)
 <!-- /generated:skill:spl-validation-loop -->
-
-### dashboard-xml-discipline
-
-Sets the rules for editing an existing hand-built Simple XML dashboard with `splunk_update_dashboard_xml`; a new dashboard is created by the compiler. It covers token discipline, a custom visualisation as the panel's own visualisation element, raw HTML only inside HTML panels, keeping time range divided by span under 50,000 buckets, transforming base searches, uniform severity colours, a default time range, cross-panel drilldown that shows what was clicked, self-contained dashboards with no external CSS or JavaScript, and a "How to read this" panel on every dashboard. A TrackMe feed-health panel is added only when it is relevant and TrackMe confirms it tracks the indexes.
-
-**When it applies:** Any agent template that produces Simple XML dashboard markup.
-
-<!-- generated:skill:dashboard-xml-discipline (scripts/gen_knowledge_docs.ts; do not edit) -->
-- **Title in the app:** Simple XML dashboard discipline
-- **Category:** dashboards. **Status:** Operational.
-- **Needs:** no other app
-- **Agent templates:** 1: Improve a Simple XML dashboard
-- **Tools it steers:** `splunk_update_dashboard_xml`, `splunk_revise_dashboard`, `splunk_get_dashboard_panel_data`, `trackme_health_for_indexes`
-- **Knowledge it uses:** none
-- **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
-<!-- /generated:skill:dashboard-xml-discipline -->
-
-### dashboard-xml-validation-loop
-
-Makes the assistant validate a Simple XML dashboard in two stages: a structural validation at publish, then a mandatory render check with `splunk_get_dashboard_panel_data` once per change. The render check's `response.ok` is the real success gate, fixes are capped at three combined attempts, and a dashboard that still fails is handed back as XML with an explanation instead of being delivered. It lists the common failures, such as orphan tokens, markup in plain-text fields, time clauses in post-process panels, missing custom visualisations and chart options that name fields the search does not produce.
-
-**When it applies:** Any agent template that creates or updates a Simple XML dashboard.
-
-<!-- generated:skill:dashboard-xml-validation-loop (scripts/gen_knowledge_docs.ts; do not edit) -->
-- **Title in the app:** Simple XML dashboard validation + render-check loop
-- **Category:** dashboards. **Status:** Operational.
-- **Needs:** no other app
-- **Agent templates:** 2: Improve a Simple XML dashboard; Audit & refresh an existing ML use case
-- **Tools it steers:** `splunk_update_dashboard_xml`, `splunk_revise_dashboard`, `splunk_get_dashboard_panel_data`, `splunk_list_visualizations`, `splunk_proof_snapshot`
-- **Knowledge it uses:** none
-- **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups)
-<!-- /generated:skill:dashboard-xml-validation-loop -->
 
 ### dashboard-proof-required
 
@@ -464,7 +431,7 @@ Makes the assistant check whether a name is already taken before saving any name
 - **Category:** knowledge-objects. **Status:** Operational.
 - **Needs:** no other app
 - **Agent templates:** 21: Build a SPL search; Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; MITRE ATT&CK: turn an ESCU detection into a search for your data; Create your own agent
-- **Tools it steers:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_get_dashboard_studio_json`, `splunk_list_ml_models`, `splunk_list_lookups`, `splunk_update_dashboard_xml`, `splunk_update_saved_search`
+- **Tools it steers:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_get_dashboard_studio_json`, `splunk_list_ml_models`, `splunk_list_lookups`, `splunk_update_saved_search`, `splunk_revise_dashboard`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards)
 <!-- /generated:skill:naming-collision-handling -->
@@ -599,18 +566,18 @@ Makes the assistant check that data is parsed correctly, not just arriving on ti
 
 ### dashboard-ingestion-health
 
-Puts a data-ingestion health check at the top of dashboards that read index data. The compiler adds its "Data quality" header itself, with the ingestion check of the indexes the panels read, and the assistant adds no ingestion section, banner or freshness panel of its own. That row covers only the Splunk-parse leg, so the assistant still adds, beside it, the TrackMe panel when `trackme_health_for_indexes` returns `tracked:true`, and a one-line note with the Cribl or Edge Processor verdict when the feed is fronted by one of them.
+Puts a data-ingestion health check at the top of dashboards that read index data. The compiler adds its "Data quality" header itself, with the ingestion check of the indexes the panels read, and the assistant adds no ingestion section, banner or freshness panel of its own. That row covers only the Splunk-parse leg, so the assistant still adds, beside it, a one-line note with the Cribl or Edge Processor verdict when the feed is fronted by one of them. A TrackMe panel is added only as [feed-health-verdict](#feed-health-verdict) says.
 
-**When it applies:** Every dashboard-building agent template. On a compiled dashboard the compiler's header is that section. When editing a dashboard built by hand before 2.7.6 (`splunk_update_dashboard_xml`), the assistant builds the section itself: one "No new data" banner and nothing else for a static dataset (without calling an index static only because it has no recent events), or for a live index a section with the always-present Splunk leg (`splunk_check_ingest_health`, a freshness KPI and an ingestion-volume trend), TrackMe, Cribl or Edge Processor legs when they apply, and a one-line verdict note. A dashboard that reads only lookups gets no ingestion section.
+**When it applies:** Every dashboard-building agent template. The compiler's header is that section; the assistant adds only the Cribl or Edge Processor legs beside it, when they apply. Whether a TrackMe panel belongs is the `feed-health-verdict` skill's rule. A dashboard that reads only lookups gets no ingestion section.
 
 <!-- generated:skill:dashboard-ingestion-health (scripts/gen_knowledge_docs.ts; do not edit) -->
 - **Title in the app:** Mandatory data-ingestion health panel on every dashboard
 - **Category:** dashboards, data-platform. **Status:** Operational.
 - **Needs:** no other app
 - **Agent templates:** 3: Build a Simple XML dashboard; Improve a Simple XML dashboard; Investigation
-- **Tools it steers:** `trackme_health_for_indexes`, `splunk_update_dashboard_xml`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, `splunk_route_tools`, `splunk_check_edge_processor_health`
+- **Tools it steers:** `splunk_check_ingest_health`, `trackme_health_for_indexes`, `splunk_check_cribl_ingest_health`, `splunk_route_tools`, `splunk_check_edge_processor_health`
 - **Knowledge it uses:** none
-- **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
+- **Knowledge it creates:** none
 <!-- /generated:skill:dashboard-ingestion-health -->
 
 ### cribl-field-discovery
@@ -948,6 +915,22 @@ Makes the assistant produce a commented version of a search that still runs and 
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
 <!-- /generated:skill:spl-inline-comment-rules -->
+
+### spl-command-explainer
+
+Makes the assistant explain one search command from this instance's own grammar: what it does, its type, the syntax and arguments exactly as the command card lists them, examples, one example run on made-up rows, and related commands. It never adds an argument the card does not list, explains a command that writes without running it, and builds its example from `| makeresults` and eval, so the run never reads real data.
+
+**When it applies:** Whenever the assistant explains a single search command with the command card and the example run.
+
+<!-- generated:skill:spl-command-explainer (scripts/gen_knowledge_docs.ts; do not edit) -->
+- **Title in the app:** Explaining one command from this instance's own grammar
+- **Category:** search-authoring. **Status:** Operational.
+- **Needs:** no other app
+- **Agent templates:** 1: Explain SPL command
+- **Tools it steers:** none named
+- **Knowledge it uses:** none
+- **Knowledge it creates:** none
+<!-- /generated:skill:spl-command-explainer -->
 
 ### spl-intent-coverage
 

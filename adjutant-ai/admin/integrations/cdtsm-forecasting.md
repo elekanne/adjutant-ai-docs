@@ -4,8 +4,8 @@ sidebar_position: 16
 
 # CDTSM: Cisco Deep Time Series Model agent templates
 
-**App version:** 2.8.1
-**Last updated:** 2026-09-22
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk admins and analysts setting up or running CDTSM forecasting
 and anomaly detection through Adjutant AI.
 **Requires (at runtime, not at app install):** Splunk AI Toolkit (`Splunk_ML_Toolkit`) **>= 5.7.3**

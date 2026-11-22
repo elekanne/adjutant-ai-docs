@@ -4,8 +4,8 @@ sidebar_position: 3
 
 # Troubleshooting — Adjutant AI
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-04
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk administrators when something doesn't behave the
 way [USER_MANUAL.md](../user/user-manual.md) /
 [ADMIN_MANUAL.md](./admin-manual.md) /
@@ -1622,8 +1622,8 @@ argument, so the tool received an empty or cut-off document.
 
 **Fix:** A new dashboard is created with `splunk_compile_dashboard`: the
 model describes it as an intent and the compiler writes the XML, so the
-document never has to fit in one model response. For a hand-built dashboard
-edited with `splunk_update_dashboard_xml`, make the change in smaller steps.
+document never has to fit in one model response. An existing dashboard is
+changed with `splunk_revise_dashboard`, and the model writes only the change.
 
 ### Symptom: the top of a dashboard shows raw HTML as text, e.g. `<div style="…"><h3>How to read this dashboard</h3>…`
 

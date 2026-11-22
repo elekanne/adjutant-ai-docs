@@ -4,8 +4,8 @@ sidebar_position: 18
 
 # Auditing — what Adjutant AI logs, and how to configure real audit logging
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-04
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk admins provisioning audit logging, and the auditors who read it.
 
 Audit logging is an **Enterprise** feature. Below that tier an Org cannot be

@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-04
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
 three, see [the admin manual](../admin/admin-manual.md) instead: you get extra tabs and
@@ -837,7 +837,8 @@ You can:
 connection is available to your Org/BU, a notice says so, names your
 Org/BU, and asks you to contact your Splunk administrator (`admin` or
 `sc_admin`). It shows once each time the page loads. Settings says the same
-under **AI models available to you**.
+under **AI models available to you**. While the app is greyed because its free
+tier belongs to another user, the notice waits until a license lifts that lock.
 
 **You cannot:**
 
@@ -1189,6 +1190,11 @@ The button is on the Help tab, and also on the reply card of any run that went
 wrong (**🐞 Report issue**) — use that one, because it attaches the conversation
 that failed.
 
+You do not need a conversation. On the Help tab the button always works, including
+when the rest of the app is greyed out for you (no license seat, no Org, or an Org
+that could not be read). Without a conversation the package covers your access, the
+license, your browser, and this page's console errors and server calls.
+
 You then choose how to send it:
 
 | Button | What it does |
@@ -1204,9 +1210,13 @@ what is in it, choose **⬇ Download (.zip)** first — and see
 the support-bundle guide, which lists exactly what is collected and
 what is redacted.
 
-**What the package contains:** the conversation you report and nothing else: your question, the
+**What the package contains:** the conversation you report, if there is one: your question, the
 AI's answer, and every step of that conversation with its timings, counts, the search or arguments it ran (with secrets redacted), the Splunk job
-facts and all its IDs. **What it never contains:** what a tool returned: no search results, no
+facts and all its IDs. Always, with or without a conversation: your roles and whether you are an
+administrator (as the app and as Splunk see it), whether you can set the license and why, the license
+as Splunk sends it (the key masked), your browser's name, version, operating system and language, the
+last 200 console errors and warnings of this page, and how often this page called each Adjutant
+endpoint and with which result. **What it never contains:** what a tool returned: no search results, no
 records, nothing from a step's Output tab.
 
 ## Privacy, security, and what's logged

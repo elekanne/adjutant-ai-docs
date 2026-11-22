@@ -4,8 +4,8 @@ sidebar_position: 10
 
 # Knowledge layer
 
-**App version:** 2.8.1
-**Last updated:** 2026-10-28
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk admins who decide what reference knowledge the assistant may use, and who want
 to know what the assistant reads and what it leaves behind in Splunk.
 

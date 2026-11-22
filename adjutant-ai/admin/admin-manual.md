@@ -4,8 +4,8 @@ sidebar_position: 2
 
 # Admin manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-04
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk users holding `admin`, `splunk_admin` **or** `sc_admin`
 on the search head where this app is installed. Those three are the whole
 list — `bin/itmip_llm_common.py` `ADMIN_ROLES` is the single source of truth,
@@ -819,15 +819,16 @@ you run it. Only administrators see it, and the server refuses its actions for a
 |---|---|
 | **Activate** | Checks the saved version and prepares it to run. A flow that cannot run as drawn is refused, with the reasons. A flow with a schedule trigger is scheduled; activating an older version replaces the schedule. |
 | **Run now** | Runs the active version straight away. Pressing it again while that run is going shows the same run; it does not start a second one. A manual trigger can require a role, which the server checks. |
-| **Run draft (writes nothing)** | Runs the saved version in the editor as a dry run. It reads and maps, and shows its steps, but writes nothing to any destination, keeps no receipt and does not move the read position. It is not available for a flow with a reconciliation. |
+| **Run draft (writes nothing)** | Runs the saved version in the editor as a dry run. It reads and maps, and shows its steps, but writes nothing to any destination, keeps no receipt and does not move the read position. For a flow with a reconciliation it reads every source and reconciles; the run is listed on the Reconciliation screen marked **draft**, and is never promoted or published. |
 | **Deactivate** | Leaves the flow with no active version and removes its schedule. Nothing runs until a version is activated again. |
 
 A run keeps the version it started with, even if another version is activated while it runs. A flow
 that triggers other flows (a chain trigger) may pass through at most three flows by default.
 
 A flow whose active version has an **MCP trigger** is published to MCP: another AI agent can list it
-and start it with the `adjutantai_list_flows` and `adjutantai_start_flow` tools, as an administrator.
-See [the MCP server guide](./tools/mcp-server.md).
+and start it with the `adjutantai_list_flows` and `adjutantai_start_flow` tools, as an administrator,
+or with the tool the flow gets of its own when it is activated (`adjutantai_flow_…`, named in the
+editor). See [the MCP server guide](./tools/mcp-server.md).
 
 Activate, deactivate, Run now, Run draft and a start over MCP are written to the Org's audit log
 before they change anything (event type `flow_activation`, and `flow_activation_failed` when the change then fails).
@@ -972,12 +973,10 @@ To disable again, set `enabled = 0` (or remove the `local/` override) and
 restart.
 
 **Which LLM connections an unattended run can use.** Claude (Anthropic, and Bedrock through a
-gateway), OpenAI, Azure OpenAI, Groq, OpenRouter, Ollama and other OpenAI-compatible connections.
-A Gemini connection cannot run unattended agents in this version: a run whose connections are all
-Gemini fails at once with a message that says so, and is not retried. Failover may cross
-providers (a Claude connection with an OpenAI fallback, or the reverse). The run follows each
-connection's own fallback list, and its cost is priced per model call at the rates of the
-connection that answered.
+gateway), OpenAI, Azure OpenAI, Groq, OpenRouter, Ollama, other OpenAI-compatible connections,
+and (from 2.8.3) Gemini. Failover may cross providers (a Claude connection with an OpenAI fallback,
+or the reverse). The run follows each connection's own fallback list, and its cost is priced per
+model call at the rates of the connection that answered.
 
 ### Key `[agent_runner]` configuration knobs
 
@@ -1324,7 +1323,8 @@ Three cards.
 
 ### Current license
 
-Shows the environment GUID, the active key (if any), tier,
+Shows the environment GUID, the active key (if any; masked to its first two and last four
+characters, for example `AB…WXYZ`, as Splunk never sends the full key to the browser), tier,
 effective_tier (downgraded if expired or node-lock mismatched),
 badge, expiry date + days remaining, node-lock status, customer
 name/email, and (when present) an **Activations** row listing every
@@ -1332,9 +1332,12 @@ machine the same key has been activated against.
 
 Two buttons:
 
-- **Re-validate** — re-calls Cryptolens (from the browser; falls
-  back to a server-side call if the browser can't reach the vendor).
-  Useful after the vendor extends an expiry.
+- **Re-validate** — enter the license key again in the field beside the
+  button: Splunk never shows the full key, so the tab cannot fill it in.
+  Your browser calls Cryptolens with that key, as activation does, so
+  this works when the search head has no internet egress. Splunk refuses
+  a key that is not the stored one; to switch keys, remove the license
+  and activate the new one. Useful after the vendor extends an expiry.
 - **Remove** — drops the stored response. The tier downgrades to
   Personal immediately. Asks for confirmation.
 
@@ -1837,8 +1840,8 @@ edits only, and it cannot be undone except from a backup.
 
 ### Licence renewal
 
-1. License tab → **Re-validate** to confirm the vendor agrees the
-   licence is still live.
+1. License tab → enter the license key again and click **Re-validate** to
+   confirm the vendor agrees the license is still live.
 2. If renewed (expiry pushed out), the badge updates automatically.
 3. If the licence was upgraded (Pro → Enterprise → MSP), the
    tier-aware caps lift on the next page load.

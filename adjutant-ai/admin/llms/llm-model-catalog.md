@@ -4,8 +4,8 @@ sidebar_position: 5
 
 # LLM Models & Cost Catalogue
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-04
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Status:** definitive. This is the reference for *which LLMs Adjutant AI can use*,
 what they cost, how one gets chosen, and how to add one the app has never heard of.
 
@@ -115,6 +115,15 @@ reported plainly rather than silently accepted.
 > extra GET, only after a refusal, only on Azure. Without it, a gateway that returns
 > 404 for the first route would be reported as publishing no models at all.
 
+> **Gemini picks a model that answers.** Google lists models that a new API key
+> cannot use ("no longer available to new users"), and a listed model can be busy.
+> When you name no model, the wizard reads the whole list, then asks up to three
+> chat models the first question: Flash before the others, stable before preview,
+> newest first. It uses the first that answers, and says which it passed over and
+> why, for example "gemini-3.8-flash was busy (503); using gemini-3-flash-preview".
+> When none of the three answers, the check fails, lists each model with its
+> reason, and asks you to name one. A model you name yourself is used as given.
+
 ### 2.2 Call modes
 
 Every configuration picks one (`call_mode`, default `splunk_proxy`):
@@ -133,27 +142,53 @@ desktop at all, and the key would have to travel to the browser to even try.
 
 ## 3. The shipped model catalogue
 
-62 rows, all `scope = global`: the current models each provider offers, and the older, deprecated
+70 rows, all `scope = global`: the current models each provider offers, and the older, deprecated
 and retired ones kept with their status so an upgrade learns of it. Rows the LiteLLM snapshot of
 2026-11-03 prices carry `price_source = litellm_snapshot` and that date; the OpenRouter rows carry
 OpenRouter's own list prices of that day; rows the list no longer prices keep their earlier price
-and its date. 16 rows carry long-prompt prices from the same snapshot (§3.0.1).
+and its date. 20 rows carry long-prompt prices (§3.0.1).
+
+From 2.8.3 the models of Anthropic, OpenAI and Google Gemini that Adjutant's agents can use are
+priced from the vendor's own pricing page, read on 13 November 2026, and say so (*"Anthropic pricing
+page, read 13 Nov 2026"*); the pages carry no date of their own. A model a page does not list keeps
+its LiteLLM price and is labelled as such, as are Azure OpenAI (Microsoft's prices depend on region and
+contract), Bedrock and Groq. Gemini 2.0 Flash is not on Google's page and keeps its earlier price.
 `mixtral-8x7b-32768` is retired (Groq no longer lists it) and hidden from the pickers.
 
 ### 3.0 Where the prices come from
 
-List prices come from the **LiteLLM community list** (BerriAI/litellm
-`model_prices_and_context_window.json`, MIT licence; the notice is in the app's
+Where a vendor publishes its prices, the price is the **vendor's own** (2.8.3): Anthropic's,
+OpenAI's and Google's pricing pages, read by us and shipped in the pack
+(`default/data/seeds/vendor_prices.json`, with the page and the date it was read, re-read every
+release; never fetched while you work). Other list prices come from the **LiteLLM community list**
+(BerriAI/litellm `model_prices_and_context_window.json`, MIT licence; the notice is in the app's
 `THIRD_PARTY_NOTICES.md`). These are community-maintained list prices and can differ from what
 your provider invoices.
 
 - **Precedence.** A price an administrator sets (**Set price**) always wins and is never
-  changed by a fetch. Then the price fetched from the list, then the shipped pack, then
-  unknown.
+  changed by a fetch. Then the vendor's own page, which **Refresh prices** never changes. Then the
+  price fetched from the list, then the shipped pack, then unknown.
+- **Price source** (Models tab) says which: *"Anthropic pricing page, read 13 Nov 2026"*, *"LiteLLM
+  community list, fetched …"*, *"Shipped price pack (LiteLLM community list of …)"* or *"Set by an
+  administrator"*.
 - **Refresh prices** (Models tab, administrators, every licence tier) fetches the list and
   reports how many prices were updated, new and unchanged. Every live discovery sweep (§9)
   refreshes prices too. A failed fetch (no internet access, a proxy, an invalid or changed
   list) changes no price and says why.
+- **How a new model gets a price.** On Professional and above, model discovery (§9) adds every
+  model the provider lists, and the same run prices the new rows from the LiteLLM list, so a model
+  the provider adds later is listed and priced once the list has it. **Refresh prices** on its own
+  prices the rows the catalogue has; it never adds one ("new" counts models that had no price
+  before). On the Free edition the shipped pack is the catalogue, so a model added later has no row
+  until a newer release.
+- **No unknown price is borrowed.** A model without a known price has no cost: calls to it are
+  recorded with their tokens and shown as "cost unknown", never at another model's rate. For
+  Gemini the Console's own cost figures read the catalogue only (from 2.8.3), the same rates the
+  server records.
+- **One price per model.** A price that changes on a later date is not held in advance. Google
+  doubles the Gemini 3.8 Flash and Gemini 3.6 Flash prices on 1 January 2027 (input $1.50,
+  output $7.50, cache $0.15 per 1,000,000 tokens); until a refresh or a newer pack carries the new
+  prices, calls after that date are recorded at the 2026 prices.
 - **Mapping.** Chat models only; input, output, cache-read and cache-write prices, converted to
   USD per 1,000,000 tokens. Each provider is matched under its own name in the list (OpenAI and
   Anthropic by model id, Azure as `azure/<id>`, Gemini as `gemini/<id>`, Bedrock by model id,
@@ -206,6 +241,7 @@ The price that applies to a model call whose prompt is longer than **Above** tok
 | azure_openai | `gpt-5.6-luna` | 272K | 0.4 | 1.8 | 0.04 | 0.5 |
 | azure_openai | `gpt-5.4` | 272K | 5 | 22.5 | 0.5 | base |
 | gemini | `gemini-2.5-pro` | 200K | 2.5 | 15 | 0.25 | base |
+| gemini | `gemini-3.1-pro-preview` | 200K | 4 | 18 | 0.4 | base |
 
 ### 3.1 Anthropic
 
@@ -216,6 +252,7 @@ the 5.5 line and Fable 5.1). Claude Haiku 5.5 costs five times as much for a pro
 
 | Model | Display | In | Out | Cache read | Speed | Classes |
 |---|---|--:|--:|--:|---|---|
+| `claude-fable-5-2` | Claude Fable 5.2 | 8 | 40 | 0.2 | slow | premium, reasoning, large_context |
 | `claude-fable-5-1` | Claude Fable 5.1 | 10 | 50 | 0.25 | slow | premium, reasoning, large_context |
 | `claude-opus-5-5` | Claude Opus 5.5 | 4 | 20 | 0.2 | slow | premium, reasoning, large_context |
 | **`claude-sonnet-5-5`** | Claude Sonnet 5.5 | 2 | 10 | 0.1 | balanced | balanced, **safe_default**, large_context |
@@ -235,7 +272,7 @@ Anthropic default, and the hard-coded last rung of the resolution ladder.
 | `gpt-6.1-terra` | 1 | 5 | 0.05 | fast | balanced, large_context |
 | `gpt-6-luna` | 0.1 | 0.5 | 0.01 | fast | cheap, large_context |
 
-**Older, still served:** `gpt-5.4`, `gpt-5.4-mini`. Kept and priced for the connections that use them; the shipped defaults are the models above.
+**Older, still served:** `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` (from 2.8.3, at OpenAI's own prices), `gpt-5.4`, `gpt-5.4-mini`. Kept and priced for the connections that use them; the shipped defaults are the models above. OpenAI states `gpt-5.6-sol`'s price (4 / 20) as promotional until 30 November 2026; one price per model is held, so after that date calls are recorded at it until a refresh or a newer pack.
 
 **Deprecated by the provider:** `gpt-4o-mini` (retires 2027-01-14; replacement `gpt-6-luna`), `gpt-4o` (retires 2027-01-14; replacement `gpt-6-luna`), `gpt-4.1` (retires 2027-01-14; replacement `gpt-6-luna`), `gpt-4.1-mini` (retires 2027-01-14; replacement `gpt-6-luna`).
 
@@ -274,7 +311,13 @@ returns a 404 that looks like an auth fault.
 
 **Older, still served:** `gemini-3.6-flash`, `gemini-3.1-flash-lite`. Kept and priced for the connections that use them; the shipped defaults are the models above.
 
-**Deprecated by the provider:** `gemini-2.5-pro` (retires 2026-12-01; replacement `gemini-3.8-flash`).
+**Also priced (from 2.8.3):** `gemini-3-flash-preview` (0.5 / 3), `gemini-2.5-flash-lite` (0.1 / 0.4) and
+`gemini-3.1-pro-preview` (2 / 12, with a long-prompt price above 200K tokens, §3.0.1). A new Gemini API
+key is refused some listed models; `gemini-3-flash-preview` is one the setup wizard can choose for it (§2).
+
+**Deprecated by the provider:** `gemini-2.5-pro` (retires 2026-12-01; replacement `gemini-3.8-flash`),
+`gemini-2.5-flash` (retires 2026-12-01; replacement `gemini-3.5-flash-lite`; already refused to new API
+keys). From that date Google sends their requests to the replacement and bills them at its price.
 
 **Retired:** `gemini-2.0-flash` (retired 2026-06-01; replacement `gemini-3.6-flash`). Hidden from every model list.
 
@@ -334,7 +377,9 @@ from the standard ladder (task role → env → IMDS → static keys). Bedrock i
 **Retired:** `anthropic/claude-3.5-sonnet` (retired 2026-11-03), `google/gemini-2.0-flash` (retired 2026-11-03). Hidden from every model list.
 
 `openrouter/auto` routes to whichever provider OpenRouter thinks fits the prompt,
-so **its price is variable** and the seeded 1/3 is an average, not a rate.
+so **its price is variable** and the seeded 1/3 is an average, not a rate. Because the model behind
+it is not known, Adjutant AI does not offer it (§3.10); from 2.8.3 a new OpenRouter connection
+defaults to `anthropic/claude-sonnet-5.5`.
 OpenRouter is also the **only provider whose discovery returns real prices**
 (§9).
 
@@ -352,6 +397,10 @@ OpenRouter is also the **only provider whose discovery returns real prices**
 Zero-cost because you already own the hardware. `gemma4:e4b` runs on a laptop
 GPU; `llama4:16x17b` (67 GB) needs a real one. All four call tools. This is the path for an environment where
 prompt content may not leave the building.
+
+From 2.8.3 Adjutant AI offers only `qwen3.8:27b` (the default for a new Ollama connection) and
+`llama4:16x17b`: the smaller models are too small for its prompts and tools, and the Models tab lists
+them with that reason (§3.10). A connection that already uses one keeps working.
 
 ### 3.9 Model families and retired models
 
@@ -382,6 +431,30 @@ A connection that cannot be moved (no named replacement, or a family with no pri
 named in a second message.
 
 ---
+
+### 3.10 Models that handle Adjutant's agents (2.8.3)
+
+Adjutant AI offers only models that can handle its prompts and tool use: the setup wizard, the
+Console's Model picker and the **Available in Console** switch follow one table,
+`default/data/agent_ready_models.json`. Most small and cheap models cannot, and are not offered on any
+edition.
+
+| Verdict | When | Offered |
+|---|---|---|
+| **Supported** | The model is on the table's list for its provider (for example the Claude 5.x, GPT-6, Gemini Flash and Pro models, `openai/gpt-oss-120b`, `qwen3.8:27b`). A known context window under 128,000 tokens makes it *Not supported*. | Yes |
+| **Not supported** | The table names it, with the reason (*"Flash-Lite class: too small for agents."*, *"Too small for agents (8B)."*, *"Mini class: too small for agents."*), or it is retired. | No |
+| **Not rated** | It is on neither list, for example a model the provider released after this version. | No, except where no list can rate a model: an Azure OpenAI deployment whose model cannot be read and a model on an OpenAI-compatible server are used once the wizard's live tool check passes, and stay *Not rated* in the Models tab. |
+
+- **The Models tab lists every model**, the ones discovery finds too, each with its verdict and
+  reason, and its price or *price unknown* with why.
+- **The setup wizard** tries only supported models when it picks one, so a busy or retired model falls
+  through to the next supported one; a model you name that is not supported stops the check with the
+  supported models your account lists.
+- **A connection that already uses a model that is not supported keeps working**: its own Console
+  picker, its unattended runs and its alerts are unchanged. The Connections list flags it: *"Not
+  supported for agents; choose a supported model."* The wizard saves no new one.
+- **Defaults**: a new Ollama connection defaults to `qwen3.8:27b` and a new OpenRouter connection to
+  `anthropic/claude-sonnet-5.5`; `gemma4:e4b` and `openrouter/auto` are not supported.
 
 ## 4. How a model gets chosen
 
@@ -463,7 +536,8 @@ not available, with *"An administrator has not made &lt;model&gt; available in t
 
 | Rule | Effect |
 |---|---|
-| A configuration's own model | Always available, and its switch is locked on: a user never faces an empty picker for their configuration. |
+| A model not ready for Adjutant's agents (2.8.3, §3.10) | Never available, and its switch is disabled with the reason: an administrator cannot switch it on, and the proxy refuses it with *"&lt;model&gt; is not supported for Adjutant's agents: it is not on the list of models that handle Adjutant's prompts and tools."* |
+| A configuration's own model | Always available, and its switch is locked on: a user never faces an empty picker for their configuration. This holds for a model that is not ready for agents too; the Connections list flags such a connection. |
 | An administrator's choice | Decides for every other model, including switching a provider's recommended model off. Every change is audited (`console_model_availability`) when the Org has an audit index; see AUDITING §4. |
 | No choice made | On for the provider's recommended model, off for every other model. This is the starting state after an upgrade, and the state of every model a discovery run finds later. |
 | Unattended runs | Not affected: the agent runner uses its configuration's model. |
@@ -702,7 +776,7 @@ broken provider cannot break the sweep.
 | `anthropic.py` | `anthropic` | `GET /v1/models` | no |
 | `openai.py` | `openai` | `GET /v1/models` (ids only) | no |
 | `azure_openai.py` | `azure_openai` | `GET {endpoint}/openai/deployments` (deployment→SKU) | no |
-| `gemini.py` | `gemini` | `GET /v1beta/models?key=…` (key never logged) | no |
+| `gemini.py` | `gemini` | `GET /v1beta/models`, every page; the key in the `x-goog-api-key` header | no |
 | `groq.py` | `groq` | `GET /openai/v1/models` | no |
 | `openrouter.py` | `openrouter` | `GET /api/v1/models` | **yes** (per-token ×1e6 → USD/MTok) |
 | `ollama.py` | `ollama` | `GET {endpoint}/api/tags` | n/a ($0 local) |
@@ -721,6 +795,9 @@ calls each module, applies the §6 pricing precedence, upserts
 vanished models `missing_from_latest_discovery` — **it never deletes**. Each
 sweep bumps `catalog_version` and writes one sanitised
 `itmip_llm_model_catalog_runs` row plus one redacted telemetry event per account.
+A provider whose list comes in pages (Gemini, from 2.8.3) is read to the last page,
+at most 10. A page that fails, or a list longer than that, makes the sweep
+*partial*, and a partial sweep marks nothing missing.
 
 **Triggers** — scheduled input every 6h (`interval = 21600`), which checks the
 capability *first* and no-ops below Professional; the refresh endpoint on demand;
@@ -736,8 +813,8 @@ the save (a 403 on free/non-admin is swallowed).
 | `/itmip_llm/model_catalog/runs` | GET | admin (all tiers; empty below Professional) |
 
 **Redaction** — `bin/llm_discovery/_common.py` never logs keys, tokens,
-`Authorization` headers or credential-bearing URLs (Gemini's `?key=` is stripped
-by `redact_url()`); error bodies are reduced to class + HTTP status by
+`Authorization` headers or credential-bearing URLs (a stored `?key=` is stripped
+by `redact_url()`; since 2.8.3 no Gemini call puts its key in a URL); error bodies are reduced to class + HTTP status by
 `sanitise_error()`, because provider bodies can echo auth; `account_ref` is the
 opaque config `_key`, never an Org string.
 
@@ -790,7 +867,8 @@ What is on it:
 |---|---|
 | Provider tabs | One tab per provider that has models, plus **Discovery history**. (Before 2.7.5 a provider dropdown.) |
 | The catalogue table | The provider's rows with price status, provenance, `price_as_of`, and a **⌛ staleness marker past 90 days**. |
-| **Available in Console** column | The switch described in [4.5](#45-what-restricts-which-models-a-user-may-pick). Locked on, with the configuration named in the tooltip, for a configuration's own model. |
+| **For agents** column (2.8.3) | *Supported*, *Not supported* or *Not rated*, with the reason under it for a model Adjutant AI does not use (for example *"Flash-Lite class: too small for agents."*). Every model is listed, discovered ones too (§3.10). |
+| **Available in Console** column | The switch described in [4.5](#45-what-restricts-which-models-a-user-may-pick). Locked on, with the configuration named in the tooltip, for a configuration's own model. Disabled for a model that is not ready for agents. |
 | **Came from** column | Plain words — *Shipped* / *Discovered &lt;date&gt;* / *Admin* — instead of the raw `discovery_source` enum. |
 | **Refresh from providers** | Runs a sweep now. 403s below Professional. |
 | **Set price** *(per row)* | Opens the *Set price* dialog with that row's model filled in. Enterprise admins only. |

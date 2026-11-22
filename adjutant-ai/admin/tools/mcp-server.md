@@ -4,7 +4,7 @@ sidebar_position: 13
 
 # Adjutant AI: inbound MCP server (agents over MCP)
 
-**App version:** 2.8.1  ·  **Last updated:** 2026-09-22  ·  **Audience:** Splunk
+**App version:** 2.8.3  ·  **Last updated:** 2026-11-21  ·  **Audience:** Splunk
 admins publishing Adjutant AI's governed agents to other AI agents.
 
 Adjutant AI exposes a small set of tools over the Model Context Protocol so an external AI
@@ -28,6 +28,7 @@ report progress and return the verdict.
 | `adjutantai_start_flow` | `org_bu`, `flow_id`, `request_key?` | Starts a run of the flow's active version and returns a `run_id` **immediately**. While a run of that flow is going, it returns that run's `run_id` with `already_running: true`. The same `request_key` within 15 minutes returns the original run with `duplicate: true`. |
 | `adjutantai_get_agent_status` | `org_bu`, `run_id` | Read‑only. Returns `queued` / `running` / `completed` / `failed` (+ `retrying`/`attempts`/`partial`). |
 | `adjutantai_get_agent_results` | `org_bu`, `run_id`, `format?` | Read‑only. Returns the verdict once `completed`; `format=summary` (default) or `full`. |
+| `adjutantai_flow_…` (one per flow) | `request_key?` | Starts that flow, exactly as `adjutantai_start_flow` does for it. Activating a flow with an **MCP trigger** adds its tool; see **Integration flows** below. |
 
 Before 2.7.0 the four tools were called `adjutantai_list_playbooks`, `adjutantai_start_playbook`,
 `adjutantai_get_playbook_status` and `adjutantai_get_playbook_results`. The old names are gone, with
@@ -62,6 +63,23 @@ needs an admin caller and the integration capability; starting also needs unatte
 run started over MCP is written to the Org's audit log before it is queued, like **Run now**, and is
 credited to the MCP caller. A `request_key` is kept per Org, business unit and caller, so another
 caller's key never matches yours. Use the status and results tools with the flow's `run_id`.
+
+**A tool per flow.** Activating a flow with an MCP trigger also adds a tool of its own,
+`adjutantai_flow_` followed by twelve characters derived from the flow's Org, business unit and id. The
+Integration Editor shows the name when you activate. The tool takes only an optional `request_key`: the
+flow is fixed, so a client cannot point it at another flow. It is checked exactly like
+`adjutantai_start_flow`, and when the MCP trigger names a **required role**, the caller needs that role
+too, besides being an administrator. Deactivating the flow, or activating a version without an MCP
+trigger, removes the tool.
+
+- On this endpoint, a caller sees only the flow tools of their own Org and business unit, with the
+  flow's name in the description.
+- In Splunk's MCP Server, whose tool list every tenant shares, the tool's description is always
+  "Adjutant AI flow (run as its owner's tenant)." and its name carries no Org, business unit or flow
+  id. At most 100 flow tools are registered there; beyond that an administrator message says so, and
+  the other flows can still be started with `adjutantai_start_flow`.
+- Adjutant AI's own MCP client never offers or calls an `adjutantai_` tool, so an Ask connected to
+  this search head's MCP server cannot start agents or flows.
 
 > **Ships with one example.** A read‑only reference agent template, **`MCP Example: Read-only
 > Health Check`**, is seeded on every install (scope `DFLT/DFLT`, `sharing=global`, all

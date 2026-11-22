@@ -7,12 +7,12 @@ sidebar_position: 19
 Every release in full: what is new, what changed and what was fixed, with the reasons. The short
 summary for each release is on the Splunkbase listing.
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-11
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 
 > **About version numbers.** Releases once numbered 0.10–0.13 were renumbered to
 > 1.0–1.3 to reflect production maturity — no behaviour changed. The current release is
-> **2.8.1**, a maintenance release on **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
+> **2.8.3**, a maintenance release on **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
 > request and lets you stop it, and **multi-source reconciliation** arrives as a Preview.
 > 2.7.0 sits on top of **2.5.9**'s setup wizard that says which model actually answered and why a
 > gateway lists none, a ninth option for self-hosted and in-house models, and connection checks that
@@ -31,6 +31,301 @@ summary for each release is on the Splunkbase listing.
 > included below.
 
 ---
+
+## 2.8.3
+
+- **New:** a Dashboard Studio dashboard can hold a **treemap** when you ask for one in your own words. It is built
+  only where the installed Dashboard Studio app has it (1.28 or newer, as in Splunk 10.6), from a search that ends in a
+  count or a sum by one or two fields. Splunk marks the treemap as a preview visualization, and the answer says so. A
+  click on an inner box can set a filter. Where Dashboard Studio has no treemap, or the search does not fit, the panel
+  is a bar chart of the outer field, and the answer says why.
+- **New:** a chart or a single value can be drawn as **one small chart per value** of a field (Splunk's trellis), on
+  Dashboard Studio and Simple XML, when you ask for one chart per value, for example "one chart per host". The field
+  must be one the search groups by; a field it does not group by is refused before anything is published. For a
+  timechart or chart, the small charts are the values the search keeps (the top 10 and OTHER unless the search sets its
+  own limit), and the answer says so. Where the small charts cannot be put in the order asked, and always on Simple
+  XML, they follow the search's results, and the answer says so. The check after publishing says how many of the small
+  charts on the first page drew.
+- **New:** on a Dashboard Studio table, a click can set a filter from chosen columns only, and different columns can
+  set different filters: for example a click on a host sets the Host filter, a click on a sourcetype the Sourcetype
+  filter. It needs Dashboard Studio 1.23.9 or newer (for example Splunk 10.2.4 or 10.6), which Adjutant AI reads from
+  the installed Dashboard Studio app. On an older Dashboard Studio, or on Simple XML, a click anywhere in a row sets
+  the first filter, and the answer names the filters no click sets.
+- **New:** the Domain Workspace writes one operational event per request into the pipeline-telemetry index
+  (`[agent_runner] telemetry_index`, sourcetype `itmip:ws:signal`): which operation ran, its outcome and how long it
+  took, with counts such as the searches a materialize found drifted. It carries no user, question, search, model,
+  Org or Business Unit, and it never delays or changes a request. Who can read these events is decided by the roles
+  that can already search that index; Adjutant AI grants none.
+- **Changed:** which newer Dashboard Studio features a dashboard uses is decided by the version of the Dashboard Studio
+  app installed in Splunk, not by the Splunk version alone.
+- **Changed:** on Dashboard Studio 1.28 or newer (Splunk 10.6), on a grid-layout dashboard, a table that shows at most
+  10 rows takes the height of its rows instead of a fixed 400 pixels. Larger tables, and tables on the brand canvas
+  (where each panel sits on a fixed card), keep the fixed height.
+- **Changed:** a `splunk_admin` role can open the Outcome Ledger. Adjutant AI already treats a role named
+  `splunk_admin` as an administrator everywhere else; the Outcome Ledger now does too. This matters only where your
+  organisation created a role with that name.
+- **Fixed:** when Splunk did not say what kind of instance it is, the CIM data models and conf .spec knowledge
+  sources said they are "not readable on Splunk Cloud", also on Splunk Enterprise. They now say the instance type
+  could not be read, and try again on the next check.
+- **Fixed:** an unattended run that ends without a result now says why, in History and on the run: the reason
+  its work stopped, and the last step that failed with that step's error. Such a run showed no result and no
+  reason before.
+- **Fixed:** in the Console's tool calls, reading a mapping or a stored fact (list, get or a drift check) no longer
+  shows "Change not confirmed": only a call that saves something is a change that needs confirming.
+- **Fixed:** an agent whose tools exist only in unattended runs, such as Change Forensics, is no longer offered as
+  usable in the Console's agent picker. It is shown greyed out, marked "unattended only", with where to start it;
+  before, an Ask with it had none of its tools and answered without them. Alert actions, schedules, Backend Ask and
+  MCP run it as before.
+- **Fixed:** in an Ask, the tool finder offers only tools the Ask can use. With no ServiceNow connection it offered
+  the ServiceNow tools, and every call to one failed with "There is no tool named …". The same holds for tools your
+  licence or the agent leaves out.
+- **Fixed:** an unattended run started by an alert that `admin` owns, or by `admin` over REST or a schedule, is now
+  recorded under `admin` when the business unit has no service account. It was recorded under `nobody`. With a
+  service account set, it is recorded under that account, as before. The account the run executes as is unchanged.
+- **Fixed:** when the first question of an Ask fails (for example, the model did not answer in time), the error now
+  offers **Report issue**, and the support bundle holds the question and the error. Before, a failed first question
+  left no way to report it.
+- **Fixed:** in the Flows editor, **Inspect** on a node now shows that node's step of the flow's last run. It did
+  nothing before, except on a reconciliation node.
+- **Fixed:** in the Flows editor, a reconciliation node's panel shows the identity key and the field priorities of
+  the contract the node uses, read-only, with a pointer to the Contract page to change them. It showed an empty key
+  and editing controls that saved nothing.
+- **New:** activating a flow with an MCP trigger now gives that flow an MCP tool of its own, named in the
+  Integration Editor when you activate, as the editor already said it would. The tool starts only that flow,
+  with the same checks as `adjutantai_start_flow`, plus the trigger's required role when it names one;
+  deactivating the flow removes it. In Splunk's MCP Server, which every tenant on the search head shares, these
+  tools carry a neutral description and no Org, business unit or flow name, and at most 100 are listed.
+  Adjutant AI's own MCP client never calls Adjutant AI's tools.
+- **New:** **Run draft** works for a flow with a reconciliation. It reads every source and reconciles, and the
+  run appears on the Reconciliation screen marked **draft**, so you can see the reconciled set before you
+  activate. It promotes nothing, publishes nothing and calls no destination; it does not change which data the
+  contract's next run uses, and a draft run cannot be promoted. Before, Run draft refused such a flow.
+- **Fixed:** when Activate or Run draft could not read the ServiceNow connection, a mapping or a reconciliation
+  contract that the flow names (for example, the KV Store did not answer), the flow was checked as if that thing
+  did not exist. It is now refused with "could not read …; try again", and nothing is activated or run.
+- **Fixed:** a Gemini connection can run unattended agents: alert-triggered runs, scheduled agents and agents started
+  over MCP. Before, such a run failed at once. The run sends Gemini a request in its own format, failover between
+  Gemini and the other providers works as it does between those, and the model a run calls is the one recorded and
+  priced.
+- **Fixed:** in an Ask on a Gemini connection, each tool's result goes back to Gemini under the name of the tool that
+  produced it, as Gemini expects; it was sent under an internal id. Tool definitions are sent in the form Gemini
+  accepts, and the model the connection resolves is the one called.
+- **Fixed:** the cost of a Gemini call now includes the model's thinking. Gemini bills those tokens as output, and
+  they were left out, so every cost view showed less than Gemini charged.
+- **Fixed:** when the Console's **Model** dropdown names another model than the connection's own, the call is now
+  recorded and priced as the model that ran. It was recorded as the connection's model, so Tokens & Costs and the
+  call records could show another model and another cost than the call had.
+- **Fixed:** the link to an agent the assistant created or changed opens the **Agents** tab of the Adjutant AI
+  Console. It led nowhere, also when the Console ran inside another app.
+- **Fixed:** asked whether a sourcetype has events without naming an index, Adjutant AI looked only in your
+  default indexes, so a sourcetype with events elsewhere was reported as having none. It now looks in every index
+  you can read, and the answer says where it looked.
+- **Fixed:** a saved search whose description names what it computes was refused: an error rate per host, a
+  status-class enrichment, or a 5xx alert written as `where tonumber(status) >= 500`. They now save, and the answer
+  says what the search computes. A description that claims something the search does not touch is still refused.
+- **Fixed:** the ServiceNow agents could answer that ServiceNow is outside the scope of Adjutant AI: the guardrail
+  that applies to every agent named only Splunk and the AI Toolkit. It now names the systems Adjutant AI works with,
+  among them ServiceNow, Enterprise Security, ITSI and TrackMe.
+- **Fixed:** when Splunk did not say who owns an object the assistant just made, its *Created in Splunk* card said
+  the object was from an earlier version. It now says Splunk did not say who owns it; the card still offers no **⋮**,
+  and points to History › Splunk Knowledge Objects.
+- **Fixed:** the panel check of a dashboard no longer reports a working panel as failed when its search uses a token
+  the dashboard sets itself. A dashboard Adjutant AI built sets its chart interval that way, so its time charts read as
+  broken and the agent could "fix" a dashboard that was fine. The check now uses the interval the dashboard sets when
+  it opens; a panel that uses another such token is reported as not run, with the reason. On Dashboard Studio, the
+  check also sent the time picker's range to Splunk unresolved; it now uses the range it was asked to check, or the
+  picker's default.
+- **Fixed:** an answer that contains a Splunk input stanza, such as `[monitor:///var/log/app.log]` in an inputs.conf,
+  is no longer sent back to the AI as a link no tool returned, and no longer shows "Adjutant could not confirm this
+  link". Web addresses are still checked as before.
+- **Fixed:** the setup wizard can set up a Google Gemini connection with a new API key. It asked Google for a model
+  under a wrong address, because it took the model's name from Google's list with a `models/` prefix that does
+  not belong in the address, and it read only the first page of that list. When you name no model, it now tries
+  up to three models from the whole list and uses the first that answers, and says which it passed over and why
+  (for example a model Google no longer offers to new keys, or one that was busy). A "not found" from Google now
+  says whether the address or the model name is wrong, instead of showing a code with no reason.
+- **Fixed:** the price list now includes Gemini 3 Flash Preview, Gemini 2.5 Flash, Gemini 2.5 Flash-Lite and Gemini
+  3.1 Pro Preview, at Google's published prices, so calls to them have a cost. Before, their cost was unknown, and
+  Gemini 3 Flash Preview is the model a new Gemini API key could use. Gemini 2.5 Flash and Gemini 2.5 Pro are marked
+  deprecated: from 1 December 2026 Google sends their requests to Gemini 3.5 Flash-Lite and Gemini 3.8 Flash.
+- **Changed:** a Google Gemini API key is now always sent in a request header, never in the address. Calls through
+  the Splunk proxy, model discovery and calls straight from the browser put it in the address, where proxy and web
+  server logs can record it. A connection whose saved address still contains the key has it removed from the
+  address when it calls Google. If your proxy or gateway logs request addresses, consider replacing a Gemini key
+  that was used before this release.
+- **Changed:** Adjutant AI offers only models that can handle its prompts and tool use. Small and cheap models that
+  cannot (for example Gemini Flash-Lite, the mini models and the small local models) are no longer offered in the
+  setup wizard or the Console's Model picker, and cannot be made available in the Console. The Models tab still lists
+  every model, each marked Supported, Not supported or Not rated, with the reason. A connection that already uses a
+  model that is not supported keeps working and is flagged in the Connections list. New Ollama connections default to
+  qwen3.8:27b and new OpenRouter connections to Claude Sonnet 5.5.
+- **Changed:** the models of Anthropic, OpenAI and Google Gemini that Adjutant's agents can use are priced from the
+  vendor's own pricing page, and the Models tab says so (for example "Anthropic pricing page, read 13 Nov 2026"). Refresh
+  prices does not change these prices; a price you set still comes first. Other models keep the LiteLLM community list's
+  price, labelled as such. Claude Fable 5.2, and GPT-5.6 Sol, Terra and Luna for OpenAI connections, are now in the
+  price list.
+- **Fixed:** a dashboard panel could read a field that an earlier `stats`, `chart`, `timechart` or `tstats` had
+  already dropped, in its shared base search or in its own search, and showed no data; Adjutant AI reported it as
+  checked. Such a dashboard is now refused, with the field and the columns that are left named, whether the compiler
+  builds it or you edit its Simple XML. When those columns cannot be read from the search, the result says that the
+  fields were not checked.
+- **Fixed:** when an agent looked at your data's fields before building a dashboard or reviewing a search, the fields
+  Splunk adds to every event (`date_hour`, `punct`, `host` and the like) could take most of the 20 places, so fields on
+  every event were left out without a word, and the agent then said such a field did not exist. Those fields no
+  longer take a place, and when a sourcetype has more fields than are listed, the agent is told how many more there are.
+- **Fixed:** a Simple XML dashboard could hold a search that writes, for example `collect`, `outputlookup` or
+  `delete`, and that search ran again every time someone opened the dashboard. Adjutant AI now refuses such a search
+  when it creates, updates or publishes a Simple XML dashboard, and says how to move the write into a saved search.
+  Dashboard Studio dashboards already refused it.
+- **Fixed:** a saved search or alert whose search could not run at all, for example one calling a function this Splunk
+  does not have, was saved and only reported as failing afterwards. It is now refused before anything is saved, with
+  the reason, and so is a search that writes data, a real-time search, or an alert with an invalid schedule. A search
+  that runs but whose check finds a problem is still saved and reported, as before.
+- **Fixed:** a dashboard chart of a count by two fields, sorted afterwards (for example by type and action, highest
+  first), drew every bar under the first field's value and lost the second field. It now draws one series per value
+  of the second field. When something other than that sort follows the count, the chart is refused with the form
+  that works.
+- **Security:** values the AI passed to the fraud risk ring scan were not checked before they reached the search.
+  They are now, and a value that is not a valid index, time window or threat type is refused before any search runs.
+  This affected users of fraud analytics on 2.8.0 and 2.8.1.
+- **Security:** some checks that run with the app's own account (the Cribl and Edge Processor health checks, and
+  ITSI root-cause analysis) could return data the user may not see themselves; they now check the user's own
+  access first. Affected 2.8.0 and 2.8.1.
+- **Security:** some searches Adjutant AI runs with its own account used text from configuration or stored data
+  without checking it: a configured feedback search, index names from configuration, mappings and Org settings, and a
+  data-model name. They are now checked before they run, and a search that would write data is refused. This affected
+  2.8.0 and 2.8.1.
+- **Fixed:** a tool call from the AI could carry parameters that only Adjutant AI sets between its own tools. With
+  one of them, a change to a Simple XML dashboard by hand-written XML was saved without first being rendered and
+  checked. Such a call is now refused, and the refusal shows in the tool calls; nothing is run. The same check guards
+  unattended runs. This was possible since 2.7.0.
+- **Fixed:** when an integration writes to a KV Store collection, Adjutant AI registers a lookup so that
+  `| inputlookup <collection>` finds the rows. When that registration failed, nothing said so, and the lookup found
+  nothing. The landing now warns, with the reason; the rows themselves are written as before.
+- **Fixed:** the saved search behind an activated flow, and an agent job created on the Unattended tab, are
+  restricted to administrators. When Splunk did not accept that restriction, nothing said so and the search kept the
+  app's default permissions, open to every user of the app. Activating, creating or re-signing now fails with the
+  reason, and a search just created is removed. On a search head cluster, a Domain Workspace search's permissions
+  are now set through the captain, so they reach every member.
+- **Fixed:** after saving a saved search into another app, the answer could state the schedule of a same-named
+  saved search in the Adjutant AI app. The schedule is now read from the saved search that was written.
+- **Fixed:** when the Domain Workspace materialized a search and Splunk did not accept its permissions, nothing said
+  so. A report or health trigger then kept the app's default permissions, visible to every user of the app; it is now
+  removed and its row fails with the reason. A search whose app-level read could not be set is reported as written
+  with the reason, and the next materialize sets it; before, it could be counted as failed although it was written.
+- **Upgrade:** power users can no longer write itmip_ai_workbench.conf, Adjutant AI's settings file; only
+  administrators can. If you relied on power users changing it, grant write back in the app's local.meta.
+- **Fixed:** retired agents are now refused on every start path. Before, a retired agent could still be started over
+  REST, from a schedule or from an alert action. A schedule or alert that starts a retired agent now records the
+  refusal in History, and a new schedule on a retired agent is refused. To run it again, import it again from a
+  content pack.
+- **Fixed:** the dashboard the Fraud Rule Builder builds for a sequence, with the detection run once and each panel
+  reading its rows, was never published: the answer said that no panel was left to show. It is now published, and
+  the detection still runs once.
+- **New:** the **Explain SPL command** agent: name one search command and it is explained from this instance's own
+  command grammar, for your account: what it does, its type, its syntax and arguments, examples and related commands.
+  One example runs on made-up rows (`makeresults`, never your data), and the rows, the search and a link to Splunk's
+  Search Reference for your version are shown. A command that writes or reads real data is explained but not run.
+  Every edition.
+- **New:** "Explain a SPL search" offers `Explain <command>` for the core Splunk commands in your search, up to 8,
+  when Explain SPL command is in your agent picker. App and custom commands are not offered.
+- **New:** asking to change a hand-made Simple XML dashboard rebuilds it, shows the differences, and replaces it only
+  after you confirm, and only if the view has not changed in the meantime. A dashboard that cannot be represented is
+  left untouched, with the reasons, and a new one beside it is offered. An imported dashboard keeps its rows and the
+  order of its panels.
+- **New:** revising a dashboard can add, remove or re-query panels and replace its inputs and base searches; the
+  panels you did not ask to change are left as they were.
+- **New:** Settings › Unattended runs has a **Default LLM connection** (shared connections only; None clears it), and
+  the New and Edit dialogs of a scheduled job or an integration have an **LLM connection** select. Editing a job no
+  longer clears a connection that was set outside the form. Administrators only.
+- **New:** Report an issue works without a conversation, from the Help tab, also for a user who is locked out,
+  unassigned, or whose Org and business unit cannot be read. Every package now adds your access (your roles, direct
+  and inherited; whether you are an administrator as the interface and the server see it; whether you can set the
+  license, and why; the free-tier lock, without naming the user it is bound to; the license state with the key masked;
+  the last license error), the console's last 200 errors and warnings, Adjutant AI's own server calls (per endpoint,
+  how often and with which status, never their contents; more than 100 calls to one endpoint are flagged) and the
+  browser (name, version, operating system and language). The package is redacted and encrypted as before.
+- **New:** in Change Forensics, a "Not sure" answer can be graded again for the symptoms you choose, without new
+  searches. Each re-grade is its own record, with who made it and when; only the person who asked or an administrator
+  can make one. "Not sure" is now the default symptom: it checks all 21 symptoms, with the grade capped at Moderate.
+  You can pick several symptoms, the help is grouped, and `*` wildcards match (graded lower and never Proven; a bare
+  `*` is refused). Change Forensics needs the Splunk Platform edition (Enterprise or higher), Splunk 9.4 or later, and
+  an administrator or the adjutant_change_reader role.
+- **Changed:** Agent Observability and Change Forensics moved from tabs of the Console to sub-tabs of Tools, in the
+  Tools look.
+- **Changed:** the interface uses the US spelling "license".
+- **Changed:** the AI no longer writes Simple XML directly: `splunk_update_dashboard_xml` and the two dashboard-XML
+  skills are retired for the model, and every change to a dashboard goes through a checked revise. A custom agent that
+  lists the retired tool shows a notice on the Agents tab, and a call to the tool is refused.
+- **Changed:** a saved search or alert that reads a field an earlier `stats`, `chart`, `timechart` or `tstats` dropped
+  is still saved, and when the search shows the gap, the result names the field and the columns that are left.
+- **Changed:** in an Ask, a user who is not an administrator can no longer fetch a draft agent's instructions by name,
+  and the router uses only the agents it may offer.
+- **Changed:** every schedule records and signs the administrator who created, updated or re-signed it, and the change
+  is audited. Schedules signed before keep verifying.
+- **Changed:** the License page shows the key masked: its first 2 characters, "…" and its last 4 (a key of 8
+  characters or fewer shows only "…"). Re-validate asks for the key again, and your browser calls the license service;
+  Splunk never does. A different key is refused: to switch keys, remove the license and activate the new one.
+- **Changed:** a user whose Splunk role imports admin, sc_admin or splunk_admin, at any depth, is an administrator in
+  Adjutant AI, in the interface and on the server.
+- **Changed:** Settings › Unattended runs sets the default LLM connection; a run without one says where to set it.
+- **Upgrade:** users whose Splunk role imports admin, directly or through other roles, now get Adjutant AI's
+  administrator screens and rights. Review the roles that import admin.
+- **Fixed:** the License tab no longer reloads the license over and over while it is open, a long-standing defect.
+- **Fixed:** on the free tier, an administrator other than the user it is bound to no longer lands on a greyed
+  Settings page with the setup wizard inside it, when no AI connection is set up. They open on License, and the wizard
+  opens once a license lifts the lock.
+- **Fixed:** Report an issue now redacts a credential written as an Authorization header or a key=value (token=,
+  password=, api_key=) in a console message, stack or error; before, only Bearer values and URL parameters were.
+- **Fixed:** a first question sent before the agent list had loaded went out without the router and the base
+  guardrails. Run now waits until the agents have loaded.
+- **Fixed:** Gemini tool use no longer fails on the second call with "missing a thought_signature": call ids are
+  returned with their results, and four agents whose tool definitions Gemini rejected now run.
+- **Fixed:** the "Session" badge of a failed Ask counts the tokens and cost of the calls made before the failure.
+- **Fixed:** in the setup wizard, a connection whose identity can only be checked from evidence (Gemini, OpenRouter,
+  Ollama) can be created, and a refusal names the check that refused it.
+- **Fixed:** deleting an LLM connection removes its connection-health rows. Rows left by earlier deletes stay.
+- **Fixed:** in the Console's tool calls, creating or updating an agent through the assistant shows as confirmed, not
+  "Change not confirmed".
+- **Fixed:** a `| metadata` count over a time window says that it counts whole buckets, and points to `tstats` for a
+  count in the window.
+- **Fixed:** a dashboard answer describes what was published: the small charts, the search the view runs, and the
+  panels run outside the plan.
+- **Fixed:** a single value's decimals are kept between 0 and 4, and a value that had to be changed is reported.
+- **Fixed:** a dashboard refused before planning also says that a chart was reshaped to one series per split.
+- **Fixed:** after a Delete in the Console's "Created in Splunk" card, the focus moves to the line that says the
+  object was deleted, or else to the chat input.
+- **Fixed:** in an unattended run, each connect and read of an email is held to the run's remaining time (at most 30
+  seconds each); with under 20 seconds left, nothing is sent and the step's result says so.
+- **Fixed:** the shipped "Explain a SPL search" agent never runs an app command.
+- **Fixed:** a read-only unattended run no longer shows the "waiting on a person" banner; History records a run
+  started with Run now as manual; Run now's answer on a bypassed dependency matches History; and Run now's hand-off
+  shows the run it started.
+- **Fixed:** an audit event that is chained again keeps its predecessor in the audit hash chain.
+- **Fixed:** the title reads "Adjutant Ai" with no gap, and prompts such as "Select an index…" use the right article.
+- **Fixed:** the colour pairs measured on the light and dark themes now meet WCAG AA contrast, including Change
+  Forensics' legends and greyed-out agent chips. Search and text boxes, code chips, placeholders and disabled controls
+  follow the theme, and buttons get their intended style. The History table fits its card at 1024 pixels, and a theme
+  switch no longer leaves colours of the previous theme behind.
+- **Fixed:** the Change Forensics collector reads each file under a size cap and checks the run's time limit before
+  each read. An oversized record keeps its keys with their values left out, and is refused only if it still does not
+  fit. Too many coverage findings are trimmed instead of failing every collection; a coverage record over the cap on
+  its facts alone is reported as `coverage_over_cap`, with a system message. An ISO `_time` is read. Splunk Platform
+  edition.
+- **Fixed:** in the Domain Workspace (Enterprise), snapshots are written manifest first; a materialize on a search
+  head cluster is refused when it has no captain; and a locale that writes without spaces between words is refused by
+  name.
+- **Security:** the full license key never leaves the server, administrators included, nor in a message that would
+  repeat it.
+- **Security:** a key named "token" is treated as a credential and removed, except SPL's own `token=` and a Dashboard
+  Studio input's token option.
+- **Security:** credentials in stored strings, cut-off JSON and error results are removed from history, exports,
+  diffs, the proxy log and what the model sees.
+- **Security:** the command-grammar cache no longer shares one user's view with another.
+- **Security:** a backtick in an audited question can no longer reach the audit search that runs with the system
+  token.
+- **Known issue:** Splunk acts on a cancel only when it can, so a heavy search cancelled midway can go on using
+  Splunk's processing for up to about a minute; the run itself has already ended on time.
 
 ## 2.8.1
 
@@ -615,7 +910,6 @@ summary for each release is on the Splunkbase listing.
   (Anthropic, and Bedrock through a gateway), OpenAI, Azure OpenAI, Groq, OpenRouter, Ollama and
   other OpenAI-compatible servers. Failover works across providers. A run's cost is priced per
   model call at the rates of the connection that answered, with cached prompt tokens charged once.
-  A Gemini connection cannot run unattended agents in this version: the run fails at once and says so.
 
 - **Editing a Simple XML dashboard the agent built now changes that dashboard:** an edit to a Simple
   XML dashboard whose panels share one search used to be refused; it is now made to the same

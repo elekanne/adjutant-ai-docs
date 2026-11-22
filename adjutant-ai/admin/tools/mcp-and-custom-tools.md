@@ -4,8 +4,8 @@ sidebar_position: 11
 
 # Extending Adjutant AI — MCP servers and custom tools
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-04
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk administrators connecting Adjutant AI to systems outside
 Splunk, or exposing Adjutant AI's governed agents to other AI agents.
 
@@ -258,7 +258,7 @@ an agent) is [the custom-tools guide](./custom-tools-authoring.md).
 The other direction. Another AI agent discovers your governed agents and runs
 them, without being given the keys to Splunk.
 
-**Six tools are exposed, and no more:**
+**Six tools are exposed, plus one for each flow published to MCP, and no more:**
 
 | Tool | Does |
 |---|---|
@@ -268,6 +268,7 @@ them, without being given the keys to Splunk.
 | `adjutantai_start_flow` | Starts a flow run, returns a run id immediately; if the flow is already running, returns that run's id |
 | `adjutantai_get_agent_status` | `queued` / `running` / `completed` / `failed` |
 | `adjutantai_get_agent_results` | The verdict, once finished |
+| `adjutantai_flow_…` | One per flow published to MCP: starts that flow (see below) |
 
 Before 2.7.0 the tools were called `adjutantai_*_playbook*`. The old names no longer
 work and are removed from Splunk's MCP Server on upgrade, so reconfigure any MCP client
@@ -300,10 +301,16 @@ Draw the trigger in the Integration Editor and activate that version. Listing an
 flows needs an administrator and the integration capability. Each start is written to the
 audit log before it is queued, as **Run now** is.
 
+Activating such a flow also adds a tool for it alone, `adjutantai_flow_` and twelve characters; the
+Integration Editor names it when you activate. It starts only that flow, with the same checks as
+`adjutantai_start_flow`, plus the MCP trigger's required role when it names one. Deactivating the flow
+removes the tool. In Splunk's MCP Server, which every tenant shares, these tools carry a neutral
+description and no Org, business unit or flow name.
+
 ### Where the tools appear
 
 **Prefer Splunk's own MCP Server.** If `Splunk_MCP_Server` 1.2 or newer is
-installed, Adjutant registers the six tools into it automatically, and they
+installed, Adjutant registers the six tools, and one per flow published to MCP, into it automatically, and they
 appear at `/services/mcp` alongside Splunk's own. One endpoint, one token
 audience, one place to govern access.
 

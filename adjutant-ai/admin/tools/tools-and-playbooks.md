@@ -4,8 +4,8 @@ sidebar_position: 7
 
 # Overview: agents and built-in tools
 
-**App version:** 2.8.1
-**Last updated:** 2026-11-09
+**App version:** 2.8.3
+**Last updated:** 2026-11-21
 **Audience:** Splunk admins, integrators and reviewers who need one flat
 reference of everything that ships in the box: every agent template (a ready
 definition of a governed agent, with every action gated and logged) and every
@@ -424,7 +424,8 @@ Explains an existing search, a saved search, a dashboard or one of its panels in
 <!-- generated:agents:search-authoring (scripts/gen_knowledge_docs.ts; do not edit) -->
 | Agent | Status | What it does | Key tools | Tags |
 |---|---|---|---|---|
-| **Explain a SPL search** | Operational | Explains an existing search — pasted SPL, a saved search, a dashboard or one panel — grounded in your real macros, lookups and a live sample run, and leaves behind a private dashboard plus a commented copy of the search. | `splunk_get_version`, `splunk_list_apps`, `splunk_list_indexes`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, and 22 more (§5.1) | `creates-objects`, `dashboard-output`, `spl`, `iterative`, `splunk-cloud-safe`, `audit`, `read-mostly` |
+| **Explain a SPL search** | Operational | Explains an existing search — pasted SPL, a saved search, a dashboard or one panel — grounded in your real macros, lookups and a live sample run, and leaves behind a private dashboard plus a commented copy of the search. | `splunk_get_version`, `splunk_list_apps`, `splunk_list_indexes`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, and 21 more (§5.1) | `creates-objects`, `dashboard-output`, `spl`, `iterative`, `splunk-cloud-safe`, `audit`, `read-mostly` |
+| **Explain SPL command** | Operational | Explains one search command as it works on this Splunk instance, with an example run on made-up rows. | `spl_command_card`, `spl_example_run` | `spl`, `read-only`, `splunk-cloud-safe`, `iterative` |
 <!-- /generated:agents:search-authoring -->
 
 #### Reports, lookups and field extractions (`knowledge-objects`)
@@ -624,7 +625,7 @@ Also for this use case, listed under their first category: **Change Forensics: w
 
 #### Change Forensics (`change-forensics`)
 
-Agents that can also be started from the Console, on the **Change Forensics** tab, as well as from an
+Agents that can also be started from the Console, under **Tools → Change Forensics**, as well as from an
 alert or a trigger. Today that is Change Forensics: it ranks the Splunk configuration, app
 and deployment changes most likely to have caused a problem. It needs the Splunk Platform edition. A
 start from the Console runs only while unattended runs are on, and a second start of it in the same
@@ -851,10 +852,10 @@ publishes it with one `splunk_compile_dashboard` call (`dashboard_route`
 `compiler`); the compiler writes the searches, tokens, layout and XML. It sets
 `tool_category_filters` to `dashboards-compiler`, `splunk-core`,
 `knowledge-objects` and `visualizations`. It builds only through the compiler:
-`splunk_update_dashboard_xml`, `splunk_get_dashboard_xml` and
-`splunk_list_saved_searches` are in its `denied_tools`, so they are neither
-offered nor unlockable, and a call to one is refused. The `splunk_xml_*`
-builder and `splunk_create_dashboard_xml` are retired for every agent template.
+`splunk_get_dashboard_xml` and `splunk_list_saved_searches` are in its
+`denied_tools`, so they are neither offered nor unlockable, and a call to one is
+refused. The `splunk_xml_*` builder, `splunk_create_dashboard_xml` and
+`splunk_update_dashboard_xml` are retired for every agent template.
 
 - **Workflow phases:**
   1. Build from the request: the agent uses what the user asked for and the defaults, and asks only when something the dashboard needs is missing (the data or what it must show). It does not check names or saved searches first; without a name, the compiler derives one from the title.
@@ -869,10 +870,10 @@ builder and `splunk_create_dashboard_xml` are retired for every agent template.
 
 ##### Improve a Simple XML dashboard: workflow detail
 
-- **Workflow phases:** (1) read the pasted XML for anti-patterns (missing or mismatched tokens, missing `version="1.1"`, `index=*`, no time range, early transforms, unused tokens, dead inputs, layout issues, visualisation mismatches); (2) ground with `splunk_get_version`, `splunk_list_indexes`, `splunk_list_lookups` and `splunk_list_visualizations`, swapping in an installed custom visualisation only for a real readability gain; when only a name was given, fetch the XML with `splunk_get_dashboard_xml`; (3) rewrite, keeping the structure and changing only what fixes a real problem; (4) apply with `splunk_update_dashboard_xml`, which validates; (5) self-correct, at most 3 attempts; (6) deliver what was wrong, what changed, the expected impact and what was left alone.
-- **Tools invoked:** `splunk_get_version`, `splunk_list_indexes`, `splunk_list_lookups`, `splunk_list_visualizations`, `splunk_get_visualization_docs`, `splunk_get_dashboard_xml`, `splunk_update_dashboard_xml`.
-- **Output artifacts:** 1 Simple XML [dashboard](./knowledge-layer.md#dashboards), updated in place.
-- **Output style:** every change justified; `validation.ok=true` is the success gate.
+- **Workflow phases:** (1) read the pasted XML for anti-patterns (missing or mismatched tokens, missing `version="1.1"`, `index=*`, no time range, early transforms, unused tokens, dead inputs, layout issues, visualisation mismatches); (2) ground with `splunk_get_version`, `splunk_list_indexes`, `splunk_list_lookups` and `splunk_list_visualizations`, swapping in an installed custom visualisation only for a real readability gain; when only a name was given, fetch the XML with `splunk_get_dashboard_xml`; (3) write each fix as a change for `splunk_revise_dashboard`, changing only what fixes a real problem; (4) apply it with `splunk_revise_dashboard`: a dashboard made in Splunk is rebuilt by the compiler with the change and checked, the user is shown the differences, and it is replaced only when they confirm; (5) when the compiler cannot rebuild the dashboard without losing something, nothing is changed: the agent says why and offers a new dashboard beside it; (6) deliver what was wrong, what changed, the expected impact and what was left alone.
+- **Tools invoked:** `splunk_get_version`, `splunk_list_indexes`, `splunk_list_lookups`, `splunk_list_visualizations`, `splunk_get_visualization_docs`, `splunk_get_dashboard_xml`, `splunk_revise_dashboard`.
+- **Output artifacts:** 1 Simple XML [dashboard](./knowledge-layer.md#dashboards), replaced in place after the user confirms.
+- **Output style:** every change justified; success only once the dashboard is replaced.
 
 ##### `ATT&CK Tactic Hunt — Technique Coverage Dashboard`: workflow detail
 
@@ -1108,8 +1109,8 @@ dependency is missing is left out of the user's list.
 
 ##### Audit & refresh an existing ML use case: workflow detail
 
-- **Workflow phases:** (1) locate the use case with `splunk_list_saved_searches` and `splunk_get_dashboard_xml`; (2) list its training and scoring searches, dashboard, model and alert; (3) check freshness: does scoring run, do panels return data, has forecast accuracy degraded, has the outlier rate drifted more than 5 times up or down; (4) write an audit report (working, broken, drifting, recommendation); (5) propose fixes and apply them only after a yes, with `splunk_update_saved_search`, `splunk_update_alert` or `splunk_update_dashboard_xml`, at most 3 attempts; (6) deliver the audit, the applied fixes and a suggested monthly re-audit.
-- **Tools invoked:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_run_saved_search_by_name`, `splunk_get_dashboard_panel_data`, `splunk_update_saved_search`, `splunk_update_alert`, `splunk_update_dashboard_xml`.
+- **Workflow phases:** (1) locate the use case with `splunk_list_saved_searches` and `splunk_get_dashboard_xml`; (2) list its training and scoring searches, dashboard, model and alert; (3) check freshness: does scoring run, do panels return data, has forecast accuracy degraded, has the outlier rate drifted more than 5 times up or down; (4) write an audit report (working, broken, drifting, recommendation); (5) propose fixes and apply them only after a yes, with `splunk_update_saved_search`, `splunk_update_alert` or `splunk_revise_dashboard`, at most 3 attempts; (6) deliver the audit, the applied fixes and a suggested monthly re-audit.
+- **Tools invoked:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_run_saved_search_by_name`, `splunk_get_dashboard_panel_data`, `splunk_update_saved_search`, `splunk_update_alert`, `splunk_revise_dashboard`.
 - **Output artifacts:** an audit report; updates to existing searches, alerts or dashboards only after confirmation.
 
 ##### AI Toolkit – Outlier ALERT + diagnostic dashboard: workflow detail
@@ -1559,7 +1560,7 @@ preview (§3.3.16).
 Every tag on a shipped agent, with the agents that carry it. Tags describe how an agent behaves (`read-only`, `creates-objects`, `triggered`, `gated`) as well as what it is about, so they are an index rather than the grouping: §3.2 groups by use case.
 
 <!-- generated:agent-tags (scripts/gen_knowledge_docs.ts; do not edit) -->
-99 tags on the 93 shipped agents.
+99 tags on the 94 shipped agents.
 
 | Tag | Agents |
 |---|---|
@@ -1605,7 +1606,7 @@ Every tag on a shipped agent, with the agents that carry it. Tags describe how a
 | `impact` | ITSI — Impact analysis |
 | `incident` | ServiceNow Incident / Event Raise; ServiceNow Incident from Splunk Alert; ServiceNow Incident from ITSI Episode; ServiceNow Incident from ES Notable; ServiceNow Closed-Incident: Create New; ServiceNow Closed-Incident: Reopen; ServiceNow Closed-Incident: Suppress |
 | `integration` | ServiceNow Sync (mapping-driven); Cisco ASA Policy Ingestion (mapping-driven) |
-| `iterative` | Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Entity health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; Create your own agent; Update your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `iterative` | Build a SPL search; Improve an existing SPL; Explain a SPL search; Explain SPL command; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Entity health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; Create your own agent; Update your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
 | `itsi` | ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — ITSI KPI root-cause assistant; ServiceNow Incident from ITSI Episode; Security Incident from ITSI Episode |
 | `kpi` | ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Entity health check; TrackMe — ITSI KPI root-cause assistant |
 | `lateral-movement` | ES — Lateral movement check |
@@ -1634,7 +1635,7 @@ Every tag on a shipped agent, with the agents that carry it. Tags describe how a
 | `public-sector` | Benefits and Claims Triage |
 | `rba` | Fraud Rule Builder |
 | `read-mostly` | Explain a SPL search |
-| `read-only` | General; Default; Data visualization helper; Data correlation helper; AI Toolkit – Stats vs ML decision helper; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; Change Forensics: what changed before it broke; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; Generic Alert Triage; ES Notable Triage; ServiceNow CMDB Lookup & Enrichment; MCP Example: Read-only Health Check; Adjutant AI Behaviour Analysis; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage |
+| `read-only` | General; Default; Explain SPL command; Data visualization helper; Data correlation helper; AI Toolkit – Stats vs ML decision helper; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; Change Forensics: what changed before it broke; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; Generic Alert Triage; ES Notable Triage; ServiceNow CMDB Lookup & Enrichment; MCP Example: Read-only Health Check; Adjutant AI Behaviour Analysis; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage |
 | `reference` | Generic Alert Triage; ES Notable Triage; MCP Example: Read-only Health Check |
 | `report-output` | Build / improve a report |
 | `requires-admin` | Data onboarding helper |
@@ -1650,8 +1651,8 @@ Every tag on a shipped agent, with the agents that carry it. Tags describe how a
 | `single-pass` | Build / improve a report; Build / improve a lookup; Build / improve a field extraction; Data onboarding helper; Data visualization helper; Data correlation helper; Data enrichment helper; AI Toolkit – Stats vs ML decision helper; ES — Daily SOC handoff summary; ITSI — Episode triage queue summary; TrackMe — Morning data-health check; TrackMe — Onboard a new data source |
 | `sir` | Security Incident from ES Notable; Security Incident from Splunk Alert; Security Incident from ITSI Episode; Security Closed-Incident: Create New; Security Closed-Incident: Reopen; Security Closed-Incident: Suppress |
 | `soc` | ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
-| `spl` | Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Data visualization helper; Data correlation helper; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
-| `splunk-cloud-safe` | General; Default; Build a SPL search; Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Build / improve a lookup; Build / improve a field extraction; Data onboarding helper; Data visualization helper; Data correlation helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; Create your own agent; Update your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Generic Alert Triage; MCP Example: Read-only Health Check; Adjutant AI Behaviour Analysis; Fraud Data Coverage Audit |
+| `spl` | Build a SPL search; Improve an existing SPL; Explain a SPL search; Explain SPL command; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Data visualization helper; Data correlation helper; ATT&CK Tactic Hunt — Technique Coverage Dashboard |
+| `splunk-cloud-safe` | General; Default; Build a SPL search; Improve an existing SPL; Explain a SPL search; Explain SPL command; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Build / improve a lookup; Build / improve a field extraction; Data onboarding helper; Data visualization helper; Data correlation helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; Create your own agent; Update your own agent; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Generic Alert Triage; MCP Example: Read-only Health Check; Adjutant AI Behaviour Analysis; Fraud Data Coverage Audit |
 | `threat-hunting` | ATT&CK Tactic Hunt — Technique Coverage Dashboard |
 | `threat-intel` | ES — Triage a notable; ES — Investigate an IOC; ES — Phishing email triage; ES — Daily SOC handoff summary |
 | `topology` | ITSI — Diagnose service degradation; ITSI — Impact analysis |
@@ -1759,7 +1760,7 @@ The former `in_splunk_awareness` capability no longer gates anything.
 
 ### 4.1 How tools are advertised to the LLM
 
-The dispatcher does **not** flood the LLM with all 175 tool
+The dispatcher does **not** flood the LLM with all 176 tool
 signatures on every turn: that would re-send tens of thousands of input
 tokens of tool definitions on every turn of the tool loop. Instead:
 
@@ -2024,8 +2025,7 @@ on a search-time field instead of refusing it; see §4.5.
 
 | Tool | Tags | Description |
 |---|---|---|
-| `splunk_get_dashboard_xml` | `read`, `dashboard`, `simplexml` | Returns the full Simple XML of an existing dashboard by name, for auditing or improvement. |
-| `splunk_update_dashboard_xml` | `write`, `dashboard`, `simplexml`, `validation`, `gated` | Overwrites an existing Simple XML dashboard after explicit user confirmation, and validates it. |
+| `splunk_get_dashboard_xml` | `read`, `dashboard`, `simplexml` | Returns the full Simple XML of an existing dashboard by name, for auditing or improvement, and its panels as `splunk_revise_dashboard` names them (or why it has none). |
 | `splunk_get_dashboard_panel_data` | `read`, `dashboard`, `simplexml`, `validation` | Renders a Simple XML dashboard server-side, runs every panel search with the input defaults, and returns per-panel diagnostics and a findings list. |
 
 **Retired in 2.7.6.** These tools were retired for every agent: the `splunk_xml_*` builder (`splunk_xml_create`,
@@ -2036,8 +2036,12 @@ on a search-time field instead of refusing it; see §4.5.
 `splunk_create_dashboard_xml`. A new dashboard is created only by
 `splunk_compile_dashboard` (§4.23). No agent template, a custom one included,
 can call a retired tool, and a call that arrives anyway is refused with a
-message that names the compiler. An existing dashboard is still read and
-edited with the tools above. A dashboard is a knowledge object; see
+message that names the compiler. The hand-written editor
+`splunk_update_dashboard_xml` is retired the same way: an existing dashboard is
+changed with `splunk_revise_dashboard` (§4.23), which rebuilds one made in
+Splunk with the change, shows the differences and replaces it only when the
+user confirms. An existing dashboard is still read and checked with the tools
+above. A dashboard is a knowledge object; see
 [Dashboards](./knowledge-layer.md#dashboards).
 
 **Since 2.7.5.** In short (full text in
@@ -2061,7 +2065,6 @@ edited with the tools above. A dashboard is a knowledge object; see
 **Parameters**
 
 - `splunk_get_dashboard_xml`: `name` (string, required).
-- `splunk_update_dashboard_xml`: `name` (string, required), `xml` (string, required), `inline_ok`, `target_sharing` (optional).
 - `splunk_get_dashboard_panel_data`: `name` (string, required), `earliest` (string, optional), `latest` (string, optional).
 
 ---
@@ -2371,7 +2374,7 @@ objects; see [Records in other apps](./knowledge-layer.md#records-in-other-apps)
 
 | Tool | Tags | Description |
 |---|---|---|
-| `itsi_run_rca` | `write`, `service`, `kpi`, `rca`, `lineage`, `feed-health`, `gated` | Runs the deterministic ITSI root cause analysis for one service: walks the weighted dependency tree, traces each KPI to its data, checks the feed and monitoring health behind every KPI, and returns ranked probable causes with evidence strength and a reproducible evidence bundle. Prefer it over walking the individual `itsi_*` tools. Returns `verdict: "itsi_not_installed"` when ITSI is absent. |
+| `itsi_run_rca` | `write`, `service`, `kpi`, `rca`, `lineage`, `feed-health`, `gated` | Runs the deterministic ITSI root cause analysis for one service: walks the weighted dependency tree, traces each KPI to its data, checks the feed and monitoring health behind every KPI, and returns ranked probable causes with evidence strength and a reproducible evidence bundle. Prefer it over walking the individual `itsi_*` tools. Returns `verdict: "itsi_not_installed"` when ITSI is absent. It runs only for a service you can open in ITSI yourself. |
 
 `itsi_run_rca` does not change ITSI, but it is not read-only: it stores each
 result in the app's KV store collections `itmip_rca_runs` and
@@ -2600,16 +2603,16 @@ an index the caller cannot.
 |---|---|---|
 | `splunk_generate_conf_package` | `write`, `creates-objects`, `package-output`, `onboarding` | Assembles the four-app configuration package for a sourcetype and returns a download (`kind: "conf_package"` with a `download_id`; the link expires after about an hour). Changes nothing in Splunk. |
 | `splunk_check_ingest_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cross-cutting` | Per-sourcetype ingestion and parsing errors from `index=_internal`, read as the system user: timestamp parse failures, timestamps outside the accepted window, truncation, line-breaking warnings. Returns a verdict per sourcetype (`ok \| warnings \| errors`) with counts, a sample message, an overall verdict and a caveat: parsing logs live on the indexers and some are throttled, so a clean result is necessary but not sufficient. As of 2.8.0 a user who is not an administrator can check only the indexes and sourcetypes in their own searchable index list, must be assigned to an Organisation, and gets the counts and verdicts without the raw log lines; every check is written to the audit log. |
-| `splunk_check_cribl_ingest_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cribl`, `cross-cutting` | Cribl Stream upstream check. Reads the Cribl monitoring index (set in `itmip_ai_workbench.conf`, `[cribl] cribl_monitoring_index`) as the system user over a bounded window, optionally for one pipeline, source or sourcetype. Returns counts of timestamp, parsing and data-loss problems and throughput. Read `status` first: `clean` / `clean_with_warnings` (events seen), `silent` (no Cribl events: unverified, not clean) or `not_configured` (forwarding not set up). Pipeline-level, not per event. |
-| `splunk_check_edge_processor_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `edge-processor`, `cross-cutting`, `splunk-cloud-safe` | Splunk Edge Processor upstream check, the counterpart of the Cribl check. Reads the Edge Processor metrics index (set in `itmip_ai_workbench.conf`, `[edge_processor]`) as the system user with `\| mstats` over a bounded window. Returns throughput, drops, destination errors and queue signals with the same `status` values. Edge Processor stamps no source field on events, so the signal covers a whole instance or dataset, never a single feed. |
-| `splunk_check_extraction_completeness` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cross-cutting`, `splunk-cloud-safe` | For one index and sourcetype: are trailing fields of large events silently not extracted because automatic search-time extraction stops at the effective `[kv] maxchars` limit? Reads the effective limits live (an unreadable limit refuses the scan), profiles event lengths, and for each named critical field compares extraction below and above the limit. Runs as the caller. Verdicts: `clean`, `ingest_truncated`, `extraction_truncated`, `at_risk`, `not_applicable_index_time`, `two_bucket_refused`; each names its cause, and remediation is ordered by what this deployment can do. |
+| `splunk_check_cribl_ingest_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cribl`, `cross-cutting` | Cribl Stream upstream check. Reads the Cribl monitoring index (set in `itmip_ai_workbench.conf`, `[cribl] cribl_monitoring_index`) as the system user over a bounded window, optionally for one pipeline, source or sourcetype. Returns counts of timestamp, parsing and data-loss problems and throughput. Read `status` first: `clean` / `clean_with_warnings` (events seen), `silent` (no Cribl events: unverified, not clean) or `not_configured` (forwarding not set up). Pipeline-level, not per event. Another index is read only when you can search it yourself, or you are an administrator. |
+| `splunk_check_edge_processor_health` | `read-only`, `preflight`, `data-quality`, `onboarding`, `edge-processor`, `cross-cutting`, `splunk-cloud-safe` | Splunk Edge Processor upstream check, the counterpart of the Cribl check. Reads the Edge Processor metrics index (set in `itmip_ai_workbench.conf`, `[edge_processor]`) as the system user with `\| mstats` over a bounded window. Returns throughput, drops, destination errors and queue signals with the same `status` values. Edge Processor stamps no source field on events, so the signal covers a whole instance or dataset, never a single feed. Another index is read only when you can search it yourself, or you are an administrator. |
+| `splunk_check_extraction_completeness` | `read-only`, `preflight`, `data-quality`, `onboarding`, `cross-cutting`, `splunk-cloud-safe` | For one index and sourcetype: are fields of large events silently not extracted because automatic search-time extraction stops at an effective limit? The limits are `[kv] maxchars`, `[spath] extraction_cutoff` for `KV_MODE=json` or `xml`, and the field-count limits `[kv] limit` and `maxcols`. Reads the effective limits live (an unreadable limit refuses the scan), profiles event length and an estimated field count against them, and for each named critical field compares extraction below and above the limits. The finding names the limit that was exceeded. Runs as the caller. Verdicts: `clean`, `ingest_truncated`, `extraction_truncated`, `at_risk`, `not_applicable_index_time`, `two_bucket_refused`; each names its cause, and remediation is ordered by what this deployment can do. |
 | `splunk_validate_props_conf` | `read-only`, `validation`, `config`, `onboarding` | Validates a props.conf stanza body against `props.conf.spec`: unknown attributes, value types, and consistency (a custom `LINE_BREAKER` needs `SHOULD_LINEMERGE=false`). Returns `ok`, `errors`, `warnings`, `recognized_attributes`, `unknown_attributes`, `spec_available` and `splunk_version`. |
 | `splunk_validate_transforms_conf` | `read-only`, `validation`, `config`, `onboarding` | The same for transforms.conf, plus compiling each `REGEX` and flagging an incomplete transform (`REGEX` without `FORMAT` or `DEST_KEY`). |
 | `splunk_compute_data_quality_score` | `read-only`, `scoring`, `data-quality`, `onboarding` | Data Quality Score from 0 to 100 with a grade A to F, over six weighted dimensions: Magic 8 (30), props validity (15), transforms validity (15), line breaking (10), timestamp parsing (15), CIM alignment (15). `mode="generated"` scores drafted configuration; `mode="live"` scores an existing sourcetype using `splunk_check_ingest_health`. Optional upstream checks (`cribl_fronted` or `edge_processor_fronted`, not both) and the extraction check (`check_extraction`) can only lower the score, never raise it. |
 | `splunk_audit_cim_coverage` | `read-only`, `cim`, `data-quality`, `onboarding`, `diagnosis`, `remediation` | Per-field CIM coverage of a sourcetype against one or more datasets, from real events: whether each required field is present and how full it is, the dataset constraint and tag, the `cim_<Model>_indexes` allowlist, and acceleration with and without `summariesonly`. Returns a verdict per dataset (`ready`, `needs tags`, `index not in CIM allowlist`, `needs aliases`, `needs extraction`, `needs normalization`, `incompatible`, or a fail-safe such as `no data` or `CIM not installed`) and, on Enterprise, validated remediation named with an `adjutant_cim_` prefix and marked for the search head or the indexers. It never deploys anything and never overwrites a field you already fill. |
 | `splunk_get_props_conf` | `read-only`, `config`, `onboarding` | Reads a sourcetype's merged search-head `props.conf` stanza (search-time only; index-time configuration on the indexers is not readable from a search head). |
 | `splunk_get_transforms_conf` | `read-only`, `config`, `onboarding` | Reads the merged search-head `transforms.conf` stanzas for a sourcetype. |
-| `splunk_check_sourcetype_exists` | `read-only`, `onboarding`, `preflight` | Whether a sourcetype exists, with volume, indexes and first and last seen, run as the caller. |
+| `splunk_check_sourcetype_exists` | `read-only`, `onboarding`, `preflight` | Whether a sourcetype exists, with volume, indexes and first and last seen over the last 30 days, run as the caller: in every index the caller can read, or only in the one index named. |
 
 **Parameters**
 
@@ -2832,7 +2835,7 @@ the three leaves a gap the other two cannot fill.
 | Tool | Tags | Description |
 |---|---|---|
 | `splunk_compile_dashboard` | `write`, `dashboard`, `simplexml`, `compiler`, `validation` | Compiles a dashboard from an **intermediate description** and publishes it in one call. It is the only tool that creates a dashboard. You describe what the dashboard is (panels, their SPL, the archetype and its layout slots); the compiler owns base-search factoring, token binding, XML escaping and layout. With `target: "studio"` it builds a Dashboard Studio dashboard, only for an agent template whose `dashboard_route` is `studio`. A panel that is empty in its default time range is reported, not blocked. |
-| `splunk_revise_dashboard` | `write`, `dashboard`, `simplexml`, `compiler` | Revises a dashboard the compiler already published, by `artifact_fingerprint`, **without rebuilding it**, using a JSON merge patch. Only presentation and narrative fields can change (titles, descriptions, panel options, narrative slots); anything structural (panels, base searches, inputs, filter bindings, layout) is **refused with the reason named**. |
+| `splunk_revise_dashboard` | `write`, `dashboard`, `simplexml`, `compiler` | Revises a dashboard the compiler already published, by its view name or `artifact_fingerprint`, **without rebuilding it**, using a JSON merge patch. A patch can change titles, descriptions, panel options and narrative slots, and the structure: add, remove or re-query a panel, or replace the inputs, base searches, filter bindings or data dependencies. The patched dashboard is compiled and checked again and published to the same view; every panel the patch does not change keeps its search exactly as published. The backend, theme and layout archetype cannot be patched. A dashboard made in Splunk is rebuilt by the compiler with the change and previewed first: the differences are shown, and it is replaced only when the user confirms. A change names panels by the ids `splunk_get_dashboard_xml` returns. One the compiler cannot rebuild without losing something is left as it is, with the reasons. |
 
 A compiled dashboard is a knowledge object; see
 [Dashboards](./knowledge-layer.md#dashboards). The compiler does not add the
@@ -2840,24 +2843,26 @@ Data quality row of §4.8; it adds its own **Data quality** header, in Simple XM
 and Dashboard Studio, which since 2.7.6 carries the same ingestion check of the
 indexes the panels read.
 
-**Why structural edits are refused rather than accommodated.** A revision
-that could change panels or bindings would have to re-derive the tokens and
-re-factor the base searches, which is compiling. It would be a second
-compiler under a different name, and the one that gets fixed would not be
-the one that ran. Recompile instead.
+**Why the rest of the dashboard stays as it was.** A structural revision goes
+through the compiler, but only the panels it changes are planned again: every
+other panel keeps the search it was published with, and a shared base search
+it belongs to stays shared. The difference you see is the change you asked
+for. A dashboard published before 2.8.3 has no stored plan, so a structural
+revision of it plans the whole dashboard again, and the result says so.
 
 ---
 
 ### 4.24 Tools the unattended runner adds
 
-Two tools are offered by the **unattended integration runner** rather than
+These tools are offered by the **unattended runner** rather than
 the interactive dispatcher. They are not on the **Tools** tab, cannot be
 enabled or disabled per Org or BU through §2.3's ladder, and are
-not among the 175 counted in §6:
+not among the 176 counted in §6:
 
 | Tool | Offered when | Description |
 |---|---|---|
 | `splunk_writer` | the integration contract resolves to a **non-empty output allowlist** | Lands a batch of records in one Splunk destination: `kvstore` (idempotent upsert on key fields), `index_hec`, `index_spool` or `index_metric` (one metric point per record). Destinations are restricted to the contract's allowlist and the tool **cannot widen it**; `write_mode` is `upsert` or `append` only. The writer never creates indexes. **Prefer a handle**: pass the `batch_ref` a reader returned (or a `snapshot_id`) and the runner streams the rows straight into the mapping; `records` is for small hand-built batches and is size-capped. |
+| `change_timeline`, `change_activation`, `change_detail`, `change_score` | the run's agent template names one (Change Forensics, part of the Splunk Platform edition: Enterprise or higher, Splunk 9.4 or newer) | Read-only Change Forensics tools: the changes in a scope before an incident, when each took effect and was first used, one change in full (values only on request, secret-scanned), and the deterministic ranking with the run's write-once result bundle. |
 | `network_input_source_discover` | the caller's Org or BU has the network-policy tools | Proposes input sources from what an approved device or manager reports about its **neighbours**: CDP and LLDP neighbour tables on IOS and NX-OS, security contexts on a multi-context ASA, and managed device records from FMC. Writes rows with status `proposed` and **no credential and no adapter**: it can never add, approve or credential a source, and an administrator chooses the adapter when approving. Returns the proposals and what was skipped or already known. **Gated.** |
 
 **Why `batch_ref` matters more than it looks.** It is the reason cost stops
@@ -2920,7 +2925,8 @@ Agent template names are quoted exactly as the app shows them.
 | Default | any | none named |
 | Build a SPL search | any | none named |
 | Improve an existing SPL | `search`, `knowledge-objects`, `dashboards-compiler`, `knowledge` | `splunk_review_spl`, `splunk_verify_equivalence`, `splunk_compile_dashboard`, `splunk_update_saved_search`, `splunk_create_saved_search`, `splunk_list_saved_searches` |
-| Explain a SPL search | any | `splunk_get_version`, `splunk_list_apps`, `splunk_list_indexes`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, `splunk_check_edge_processor_health`, `trackme_health_for_indexes`, `splunk_check_sourcetype_exists`, `splunk_audit_cim_coverage`, `splunk_list_saved_searches`, `splunk_get_saved_search`, `splunk_get_dashboard_xml`, `splunk_list_macros`, `splunk_get_macro`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_list_eventtypes`, `splunk_get_eventtype`, `splunk_list_tags`, `splunk_get_tag`, `splunk_run_search`, `splunk_dashboard_context`, `splunk_compile_dashboard`, `splunk_revise_dashboard`, `splunk_update_dashboard_xml`, `splunk_create_saved_search`, `splunk_update_saved_search` |
+| Explain a SPL search | any | `splunk_get_version`, `splunk_list_apps`, `splunk_list_indexes`, `splunk_check_ingest_health`, `splunk_check_cribl_ingest_health`, `splunk_check_edge_processor_health`, `trackme_health_for_indexes`, `splunk_check_sourcetype_exists`, `splunk_audit_cim_coverage`, `splunk_list_saved_searches`, `splunk_get_saved_search`, `splunk_get_dashboard_xml`, `splunk_list_macros`, `splunk_get_macro`, `splunk_list_lookups`, `splunk_get_lookup_sample`, `splunk_list_eventtypes`, `splunk_get_eventtype`, `splunk_list_tags`, `splunk_get_tag`, `splunk_run_search`, `splunk_dashboard_context`, `splunk_compile_dashboard`, `splunk_revise_dashboard`, `splunk_create_saved_search`, `splunk_update_saved_search` |
+| Explain SPL command | any | `spl_command_card`, `spl_example_run` |
 | Build a Simple XML dashboard | `dashboards-compiler`, `splunk-core`, `knowledge-objects`, `visualizations` | `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_revise_dashboard` |
 | Improve a Simple XML dashboard | any | none named |
 | Build a Dashboard Studio dashboard | `dashboards-compiler` | `splunk_dashboard_context`, `splunk_compile_dashboard` |
@@ -3014,7 +3020,7 @@ Agent template names are quoted exactly as the app shows them.
 ### 5.2 Tool to agent templates
 
 <!-- generated:tool-templates (scripts/gen_knowledge_docs.ts; do not edit) -->
-83 of the 175 built-in tools are named by at least one agent template.
+84 of the 176 built-in tools are named by at least one agent template.
 
 | Tool | Agent templates that name it |
 |---|---|
@@ -3023,6 +3029,8 @@ Agent template names are quoted exactly as the app shows them.
 | `splunk_dashboard_context` | Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center |
 | `splunk_list_saved_searches` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security |
 | `splunk_review_spl` | Improve an existing SPL |
+| `spl_command_card` | Explain SPL command |
+| `spl_example_run` | Explain SPL command |
 | `splunk_verify_equivalence` | Improve an existing SPL |
 | `splunk_get_saved_search` | Explain a SPL search; MITRE ATT&CK: turn an ESCU detection into a search for your data; MITRE ATT&CK: coverage without Enterprise Security |
 | `splunk_list_lookups` | Explain a SPL search; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data |
@@ -3047,7 +3055,6 @@ Agent template names are quoted exactly as the app shows them.
 | `firewall_policy_store` | Cisco ASA Policy Ingestion (mapping-driven) |
 | `splunk_list_apps` | Explain a SPL search; AI Toolkit – Smart outlier detection (single metric) |
 | `splunk_get_dashboard_xml` | Explain a SPL search |
-| `splunk_update_dashboard_xml` | Explain a SPL search |
 | `splunk_compile_dashboard` | Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Command Center |
 | `splunk_revise_dashboard` | Explain a SPL search; Build a Simple XML dashboard; Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); ATT&CK Tactic Hunt — Technique Coverage Dashboard |
 | `splunk_create_saved_search` | Improve an existing SPL; Explain a SPL search; Build / improve an alert; Build / improve a report; AI Toolkit – Smart outlier detection (single metric); MITRE ATT&CK: turn an ESCU detection into a search for your data |
@@ -3106,7 +3113,7 @@ Agent template names are quoted exactly as the app shows them.
 ### 5.3 Agent template to skills and knowledge
 
 <!-- generated:template-knowledge (scripts/gen_knowledge_docs.ts; do not edit) -->
-The app ships **93 agent templates**: 68 operational and 25 draft.
+The app ships **94 agent templates**: 69 operational and 25 draft.
 
 | Agent template | Status | Skills | Knowledge it uses | Knowledge it creates |
 |---|---|---|---|---|
@@ -3115,8 +3122,9 @@ The app ships **93 agent templates**: 68 operational and 25 draft.
 | Build a SPL search | Operational | [general-output-style](./skills.md#general-output-style), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [spl-intent-coverage](./skills.md#spl-intent-coverage), [metric-vs-event-index-aware](./skills.md#metric-vs-event-index-aware), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | Improve an existing SPL | Operational | [general-output-style](./skills.md#general-output-style), [spl-review-conduct](./skills.md#spl-review-conduct), [spl-review-correctness](./skills.md#spl-review-correctness), [spl-review-rewrites](./skills.md#spl-review-rewrites), [spl-review-evidence](./skills.md#spl-review-evidence), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [metric-vs-event-index-aware](./skills.md#metric-vs-event-index-aware), [naming-collision-handling](./skills.md#naming-collision-handling), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | Explain a SPL search | Operational | [general-output-style](./skills.md#general-output-style), [spl-stage-sampling](./skills.md#spl-stage-sampling), [spl-behaviour-vs-data](./skills.md#spl-behaviour-vs-data), [spl-cim-model-gaps](./skills.md#spl-cim-model-gaps), [spl-inline-comment-rules](./skills.md#spl-inline-comment-rules), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [explain-dashboard-layout](./skills.md#explain-dashboard-layout), [explain-dashboard-style](./skills.md#explain-dashboard-style), [metric-vs-event-index-aware](./skills.md#metric-vs-event-index-aware), [naming-collision-handling](./skills.md#naming-collision-handling) | [cim-data-models](./knowledge-layer.md#cim-data-models) | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
+| Explain SPL command | Operational | [general-output-style](./skills.md#general-output-style), [spl-command-explainer](./skills.md#spl-command-explainer) | none | none |
 | Build a Simple XML dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [dashboard-ingestion-health](./skills.md#dashboard-ingestion-health), [viz-best-fit](./skills.md#viz-best-fit), [spl-perf-priorities](./skills.md#spl-perf-priorities) | none | [dashboards](./knowledge-layer.md#dashboards) |
-| Improve a Simple XML dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-xml-discipline](./skills.md#dashboard-xml-discipline), [dashboard-xml-validation-loop](./skills.md#dashboard-xml-validation-loop), [dashboard-ingestion-health](./skills.md#dashboard-ingestion-health), [viz-best-fit](./skills.md#viz-best-fit), [spl-perf-priorities](./skills.md#spl-perf-priorities), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups) |
+| Improve a Simple XML dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-ingestion-health](./skills.md#dashboard-ingestion-health), [viz-best-fit](./skills.md#viz-best-fit), [spl-perf-priorities](./skills.md#spl-perf-priorities), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | Build a Dashboard Studio dashboard | Operational | [general-output-style](./skills.md#general-output-style), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring) | none | [dashboards](./knowledge-layer.md#dashboards) |
 | Build / improve an alert | Operational | [general-output-style](./skills.md#general-output-style), [alert-companion-dashboard](./skills.md#alert-companion-dashboard), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [feed-health-verdict](./skills.md#feed-health-verdict), [dashboard-proof-required](./skills.md#dashboard-proof-required), [naming-collision-handling](./skills.md#naming-collision-handling) | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | Build / improve a report | Operational | [general-output-style](./skills.md#general-output-style), [spl-perf-priorities](./skills.md#spl-perf-priorities) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts) |
@@ -3143,7 +3151,7 @@ The app ships **93 agent templates**: 68 operational and 25 draft.
 | AI Toolkit – Bring your own ONNX model (score in Splunk) | Operational | [general-output-style](./skills.md#general-output-style), [ml-aiworkbench-naming-and-share](./skills.md#ml-aiworkbench-naming-and-share), [ml-self-correct-budget](./skills.md#ml-self-correct-budget), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [viz-best-fit](./skills.md#viz-best-fit), [dashboard-proof-required](./skills.md#dashboard-proof-required), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections) |
 | AI Toolkit – Score against an AWS SageMaker endpoint | Operational | [general-output-style](./skills.md#general-output-style), [ml-aiworkbench-naming-and-share](./skills.md#ml-aiworkbench-naming-and-share), [ml-self-correct-budget](./skills.md#ml-self-correct-budget), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [viz-best-fit](./skills.md#viz-best-fit), [dashboard-proof-required](./skills.md#dashboard-proof-required), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections) |
 | AI Toolkit – Ask an external LLM about your Splunk data (`ai` command) | Operational | [general-output-style](./skills.md#general-output-style), [ml-aiworkbench-naming-and-share](./skills.md#ml-aiworkbench-naming-and-share), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [spl-perf-priorities](./skills.md#spl-perf-priorities), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections) |
-| Audit & refresh an existing ML use case | Operational | [general-output-style](./skills.md#general-output-style), [ml-aiworkbench-naming-and-share](./skills.md#ml-aiworkbench-naming-and-share), [ml-self-correct-budget](./skills.md#ml-self-correct-budget), [dashboard-xml-validation-loop](./skills.md#dashboard-xml-validation-loop), [spl-validation-loop](./skills.md#spl-validation-loop), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections) |
+| Audit & refresh an existing ML use case | Operational | [general-output-style](./skills.md#general-output-style), [ml-aiworkbench-naming-and-share](./skills.md#ml-aiworkbench-naming-and-share), [ml-self-correct-budget](./skills.md#ml-self-correct-budget), [spl-validation-loop](./skills.md#spl-validation-loop), [naming-collision-handling](./skills.md#naming-collision-handling) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections) |
 | Data troubleshooting helper | Operational | [general-output-style](./skills.md#general-output-style), [feed-health-verdict](./skills.md#feed-health-verdict), [metric-vs-event-index-aware](./skills.md#metric-vs-event-index-aware), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts) |
 | Investigation | Operational | [general-output-style](./skills.md#general-output-style), [feed-health-verdict](./skills.md#feed-health-verdict), [dashboard-ingestion-health](./skills.md#dashboard-ingestion-health), [data-onboarding-readiness](./skills.md#data-onboarding-readiness), [metric-vs-event-index-aware](./skills.md#metric-vs-event-index-aware), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop), [dashboard-ir-authoring](./skills.md#dashboard-ir-authoring), [dashboard-proof-required](./skills.md#dashboard-proof-required), [viz-best-fit](./skills.md#viz-best-fit), [data-vs-service-distinction](./skills.md#data-vs-service-distinction) | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards) |
 | ES — Triage a notable | Draft | [general-output-style](./skills.md#general-output-style), [consult-security-knowledge-first](./skills.md#consult-security-knowledge-first), [read-only-by-default-soc](./skills.md#read-only-by-default-soc), [feed-health-verdict](./skills.md#feed-health-verdict), [spl-perf-priorities](./skills.md#spl-perf-priorities), [spl-validation-loop](./skills.md#spl-validation-loop) | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | [telemetry events](./knowledge-layer.md#telemetry), [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [records in other apps](./knowledge-layer.md#records-in-other-apps) |
@@ -3219,15 +3227,15 @@ The first table is generated from the shipped agent templates, skills and tools.
 <!-- generated:numbers (scripts/gen_knowledge_docs.ts; do not edit) -->
 | Surface | Count |
 |---|--:|
-| Agent templates | **93** |
-| &nbsp;&nbsp;↳ ready (`operational`) | 68 |
+| Agent templates | **94** |
+| &nbsp;&nbsp;↳ ready (`operational`) | 69 |
 | &nbsp;&nbsp;↳ in preview (`draft`) | 25 |
-| Built-in tools | **175** |
+| Built-in tools | **176** |
 | &nbsp;&nbsp;↳ ServiceNow tools | 17 |
 | &nbsp;&nbsp;↳ network-policy tools | 13 |
-| Runner-side tools (not counted above) | **2** |
-| Skills | **52** |
-| &nbsp;&nbsp;↳ operational | 52 |
+| Runner-side tools (not counted above) | **6** |
+| Skills | **51** |
+| &nbsp;&nbsp;↳ operational | 51 |
 | &nbsp;&nbsp;↳ draft | 0 |
 | Agent template categories | 26 |
 | Skill categories | 15 |
