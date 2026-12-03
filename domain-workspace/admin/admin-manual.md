@@ -5,7 +5,8 @@ sidebar_position: 1
 # Domain Workspace — Administrator Manual
 
 For the Splunk administrator who installs, configures, operates and
-troubleshoots a Domain Workspace.
+troubleshoots a Domain Workspace: a domain agent for Splunk Enterprise,
+answering from a declared model.
 
 Every command here is run by you, on your own instance. The app makes no
 outbound calls of its own.
@@ -59,6 +60,7 @@ release, and vice versa.
 | Requirement | Detail |
 | - | - |
 | **Splunk Enterprise 9.4 – 10.x** | Declared in the app manifest. Older versions are not supported. |
+| **Adjutant AI platform 2.5.9 or later** | Declared in the app manifest as a dependency. The workspace also checks it when it starts and refuses by name on an older platform. |
 | **Licence** | Adjutant AI **Enterprise** tier. See §17. |
 | **KVStore** | Running. The workspace stores sessions, receipts, evidence manifests and report state there. |
 | **An evidence index** | Only if you want evidence snapshots. You create it; the app ships no `indexes.conf`. See §5. |
@@ -125,6 +127,17 @@ curl -k -u admin \
   -d default_index=<your index>
 ```
 
+The evidence index setting lives in the Adjutant AI app, so its endpoint names
+that app:
+
+```bash
+curl -k -u admin \
+  https://<splunkd>:8089/servicesNS/nobody/itmip_ai_splunk_assistent_app/configs/conf-itmip_ai_workbench/workspace \
+  -d evidence_index=adjutant_evidence
+```
+
+The workspace reads it on the next request. No restart.
+
 **Never edit `default/` in place** — an app upgrade replaces it. Use `local/`
 or the endpoint.
 
@@ -143,7 +156,16 @@ thawedPath = $SPLUNK_DB/adjutant_evidence/thaweddb
 frozenTimePeriodInSecs = 220752000   # 7 years — set to YOUR retention policy
 ```
 
-Then point the workspace at it:
+Or create it in Splunk Web (Settings → Indexes → New Index), or over REST in
+an app you control:
+
+```bash
+curl -k -u admin \
+  https://<splunkd>:8089/servicesNS/nobody/<your app>/data/indexes \
+  -d name=adjutant_evidence -d frozenTimePeriodInSecs=<your retention in seconds>
+```
+
+Then point the workspace at it (or use the REST form in §4.3):
 
 ```ini
 # itmip_ai_workbench.conf, in local/
@@ -364,7 +386,7 @@ over REST as a real user** — not mocks.
 SPLUNK_PASSWORD='…' python3 bin/adw_selftest.py
 ```
 
-Expect `30 checks, 0 failed` in version 0.2.0. The number of checks grows as
+Expect `30 checks, 0 failed` in version 0.3.0. The number of checks grows as
 the product gains them, so a higher count on a later release is normal —
 `0 failed` is the part that matters.
 
@@ -376,12 +398,19 @@ the product gains them, so a higher count on a later release is normal —
 | `--app` | The app hosting the model's binding. |
 | `--model` | The Domain Model id to test. |
 | `--goldens` | Path to `golden_answers.json` for exact-value comparison. |
-| `--with-limited-viewer` | **Dev and demo instances only.** Creates a restricted role and user to prove per-viewer permission verdicts. Do not use in production. |
+| `--with-limited-viewer` | **Dev and demo instances only.** Creates restricted test roles and users (names starting `adw_`) to prove per-viewer permission verdicts, and removes them at the end of the run. An `adw_` role or user that already exists is reused and left in place. Do not use in production. |
 
 Among other things it proves that materialization converges, that drift is
 reported and not corrected, that a forged receipt is refused, that a request
 cannot widen a search's scope, that browser-supplied rows are refused as
 evidence, and that report findings keep their identity across runs.
+
+The test changes some state to prove these things, and puts it back when it
+finishes, also when it is interrupted. It snapshots and restores the test
+report's work items, and restores the demo eventtype's permissions exactly as
+it found them. Audit events it causes stay, because the audit trail is
+append-only. If a restore step fails, the run says which one and exits with a
+failure.
 
 Run it after installation, after an upgrade, and whenever something looks wrong
 — it localises a fault faster than reading logs.
@@ -489,6 +518,7 @@ render masked in filter chips.
 | Symptom | Cause | Fix |
 | - | - | - |
 | Page loads, then "The workspace could not start — HTTP 404" | The platform app is missing or its handler is not registered. | Install the platform app; restart Splunk. |
+| "The Adjutant AI platform app is too old for this workspace" (code `platform_too_old`) | The installed platform is older than 2.5.9. | Upgrade the platform app. If the version cannot be read, for example because the viewer has no read access to the platform app, the workspace starts without this check. |
 | "requires the Enterprise 'interactive_ui' entitlement" | Licence tier below Enterprise, expired, or node-lock mismatch. | Check the licence; expiry downgrades the effective tier. |
 | Every panel shows **Blocked: no permission** | The viewer's roles cannot search the index. | Grant the role search access. Expected for a viewer with no model roles. |
 | One panel shows **Blocked: `<feed>` is not onboarded** | That data is genuinely absent. | The message carries the onboarding route. |

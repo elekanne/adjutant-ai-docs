@@ -4,8 +4,9 @@ sidebar_position: 1
 
 # Domain Workspace — User Manual
 
-For everyone who opens a Domain Workspace to answer a question. No SPL
-required, and none is written on your behalf behind your back.
+For everyone who opens a Domain Workspace to answer a question. The Domain
+Workspace is a domain agent for Splunk Enterprise, answering from a declared
+model. No SPL required, and none is written on your behalf behind your back.
 
 This manual describes the workspace surface itself. The panels, questions and
 perspectives you see come from your organisation's **Domain Model**, so your
@@ -419,6 +420,7 @@ messages are information, not errors.
 | **No events in the selected range** | Genuinely nothing happened. **That is an answer, not a failure.** | Widen the time range if you expected something. |
 | **⚠ showing N of M rows** | The panel holds part of the answer. Totals and extremes on it describe what is shown. | Narrow the time range or filter to bring the answer under the limit. |
 | **The search did not finish within 60s** | It timed out. **No rows are shown, because the rows it had were not the answer.** | Narrow the time range and try again. |
+| **This panel did not render** — with a reference such as `ref-1a2b3c4d` | The data arrived, but the panel failed while drawing it. **No numbers are shown, because the numbers it had were not the answer.** The rest of the workspace keeps working. | Press **Show again**; it redraws from the data already fetched and runs no search. If the message says the workspace was updated, reload the page. If it keeps happening, quote the reference to the owner the message names. |
 | **All quiet** on the Cockpit | Every attention rule was evaluated and none fired. | Nothing to do. Silence here is earned, not assumed. |
 
 ---

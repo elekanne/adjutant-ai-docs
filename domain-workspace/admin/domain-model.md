@@ -4,7 +4,9 @@ sidebar_position: 2
 
 # The Domain Model — an administrator's guide
 
-What a Domain Model is, where it lives, how to create one, how to change one
+A Domain Model is the semantic model for IT, inside Splunk Enterprise, and the
+declared model a Domain Workspace answers from. This guide covers what a Domain
+Model is, where it lives, how to create one, how to change one
 safely, and how to keep it honest over time.
 
 Read the [Administrator Manual](./admin-manual.md) first if you have not
@@ -331,6 +333,16 @@ When users ask something outside the bank, the workspace tells them and shows
 what it can answer. **Those refusals are your roadmap** — a question asked
 repeatedly is a question worth adding.
 
+With Adjutant AI 2.8.2 or later, each refused question is written to your
+Organisation's audit index as a `workspace_ask_refused` event. A question that
+matched nothing has the reason `no_match`. A question that matched one of the
+model's declared refusals carries that entry's reason. The event holds the
+question masked: values matching an entity's pattern become `<entity id>`, runs
+of four or more digits become `<num>`, and the text is cut at 256 characters. It
+also names the nearest bank entry and its score. Search those events to see what
+people asked that the bank could not answer. Without an audit index nothing is
+recorded, and the workspace does not claim otherwise.
+
 ### Watch for drift
 
 Someone will eventually edit a generated saved search by hand. The Inspector
@@ -452,6 +464,24 @@ search. Never build a search string by concatenation.
 `output_contract` declares the columns and minimum rows a result should have.
 It is checked on every run.
 
+When a column's values follow a business sequence, such as the stages of a
+funnel, declare that sequence in `value_domains` and mark it `ordered`. Bar
+charts then show the rows in that order rather than in the order the search
+returned them:
+
+```json
+"output_contract": {
+  "fields": ["stage", "count"],
+  "min_rows": 3,
+  "value_domains": {
+    "stage": { "values": ["quotes", "offers", "orders"], "ordered": true }
+  }
+}
+```
+
+Without `"ordered": true` the list is not used for sorting. Values not in the
+list are shown after the listed ones, in the order the search returned them.
+
 ### `tokens`
 
 Typed filter variables. Declare `sensitive: true` on anything that should never
@@ -478,6 +508,60 @@ reveal what a viewer's Splunk permissions forbid.
 What earns a Cockpit card. Each rule names the signal, the threshold and the
 panel that proves it. **A rule whose proof panel is not in a perspective is
 counted there, not shown** — a finding without proof does not render.
+
+The card's title is the rule's `reason_i18n` block, in the same form as every
+other translatable text in the model. Use the key the card names in
+`card.reason_i18n_key`:
+
+```json
+"reason_i18n": { "key": "att.auth_drop",
+  "values": { "en-GB": { "text": "Authorisation rate below target" } } }
+```
+
+**What a rule measures is declared in the rule.** `condition.measure` is a
+small formula over the rows of what the rule binds:
+
+| `op` | Value |
+| - | - |
+| `count` | How many rows match `where`. |
+| `sum`, `avg`, `max` | Of `field`, over the rows that match `where`. |
+| `pick` | `field` of the first row that matches `where`. |
+| `ratio` | `num` divided by `den`, both measures themselves. `complement: true` takes 1 minus the ratio, `scale` multiplies it, and `round` keeps that many decimals. |
+
+`where` matches fields by value, for example `{ "action": "authorise" }`, or any
+of several values given as a list. The rule then compares the value with its
+threshold (`value`, or `value_ref` naming a knowledge item and field) using its
+`operator`. If the rows give no value, for example no attempts to divide by,
+the rule does not fire.
+
+```json
+"condition": {
+  "bind": "base_provider_health", "metric": "auth_rate",
+  "operator": "<", "value_ref": "kn_auth_target.warn_below",
+  "measure": { "op": "ratio",
+    "num": { "op": "sum", "field": "declines", "where": { "action": "authorise" } },
+    "den": { "op": "sum", "field": "attempts", "where": { "action": "authorise" } },
+    "complement": true, "scale": 100, "round": 1 } }
+```
+
+A rule can bind a ready or base search, `coverage` (the model's coverage
+classes), or `health` (the data-quality findings of the last health run). Until
+a health run has measured, a `health` rule is listed as pending, on the views
+that show pending rules. A rule
+without a `measure` is shown on the Cockpit as one the workspace cannot
+evaluate. It is never shown as quiet.
+
+The card's sentence is the rule's `description_i18n` block. It may use
+`{value}`, `{value:n}` (with digit grouping), `{threshold}` and `{matches}`. The
+last one lists the matching rows, by the fields named in the measure's `label`.
+Without the block, the card says which metric has which value and when the rule
+fires.
+
+Stat tiles in a panel's `binds` use the same measures. Give the tile its own
+`measure`, or name the attention rule whose measure it shows in `measure_ref`,
+so the tile and the card can never disagree. `label_i18n`, `suffix` (for
+example `"%"`) and `format: "locale"` control how the tile reads. A tile without
+a measure is left out.
 
 ### `report_definitions`
 
