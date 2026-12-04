@@ -4,8 +4,8 @@ sidebar_position: 5
 
 # LLM Models & Cost Catalogue
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Status:** definitive. This is the reference for *which LLMs Adjutant AI can use*,
 what they cost, how one gets chosen, and how to add one the app has never heard of.
 
@@ -398,9 +398,11 @@ Zero-cost because you already own the hardware. `gemma4:e4b` runs on a laptop
 GPU; `llama4:16x17b` (67 GB) needs a real one. All four call tools. This is the path for an environment where
 prompt content may not leave the building.
 
-From 2.8.3 Adjutant AI offers only `qwen3.8:27b` (the default for a new Ollama connection) and
-`llama4:16x17b`: the smaller models are too small for its prompts and tools, and the Models tab lists
-them with that reason (§3.10). A connection that already uses one keeps working.
+`qwen3.8:27b` (the default for a new Ollama connection) and `llama4:16x17b` are supported. The smaller
+models named above are too small for its prompts and tools, and the Models tab lists them with that
+reason (§3.10). A connection that already uses one keeps working. From 2.8.4, any other model you have
+pulled can be chosen too: it is *Not rated*, and the setup wizard uses it once its live tool check
+passes for that model. When you name no model, the wizard picks a supported one first.
 
 ### 3.9 Model families and retired models
 
@@ -441,15 +443,16 @@ edition.
 
 | Verdict | When | Offered |
 |---|---|---|
-| **Supported** | The model is on the table's list for its provider (for example the Claude 5.x, GPT-6, Gemini Flash and Pro models, `openai/gpt-oss-120b`, `qwen3.8:27b`). A known context window under 128,000 tokens makes it *Not supported*. | Yes |
+| **Supported** | The model is on the table's list for its provider (for example the Claude 5.x, GPT-6, Gemini Flash and Pro models, `openai/gpt-oss-120b`, `qwen3.8:27b`). A known context window under 64,000 tokens makes it *Not supported*. One under 128,000 tokens is still offered, and the Models tab says *"it works, but a long investigation may not fit."* | Yes |
 | **Not supported** | The table names it, with the reason (*"Flash-Lite class: too small for agents."*, *"Too small for agents (8B)."*, *"Mini class: too small for agents."*), or it is retired. | No |
-| **Not rated** | It is on neither list, for example a model the provider released after this version. | No, except where no list can rate a model: an Azure OpenAI deployment whose model cannot be read and a model on an OpenAI-compatible server are used once the wizard's live tool check passes, and stay *Not rated* in the Models tab. |
+| **Not rated** | It is on neither list, for example a model the provider released after this version. | No, except where no list can rate a model: an Azure OpenAI deployment whose model cannot be read, a model on an OpenAI-compatible server, and (from 2.8.4) an Ollama model are used once the wizard's live tool check passes, and stay *Not rated* in the Models tab. A known context window under 64,000 tokens makes a model that is not rated *Not supported* too. |
 
 - **The Models tab lists every model**, the ones discovery finds too, each with its verdict and
   reason, and its price or *price unknown* with why.
 - **The setup wizard** tries only supported models when it picks one, so a busy or retired model falls
   through to the next supported one; a model you name that is not supported stops the check with the
-  supported models your account lists.
+  supported models your account lists. Where *Not rated* models may be used (above), it still picks a
+  supported one first when your account lists one.
 - **A connection that already uses a model that is not supported keeps working**: its own Console
   picker, its unattended runs and its alerts are unchanged. The Connections list flags it: *"Not
   supported for agents; choose a supported model."* The wizard saves no new one.
@@ -577,8 +580,10 @@ Models → **+ Register model** (a dialog: Cancel or Register). Writes a catalog
 `discovery_source = admin`, which the seed job and every discovery sweep are
 forbidden to overwrite. Use this for a restricted Azure deployment, a private
 gateway model, or anything a list endpoint will not admit exists. Give both prices or
-neither; with neither the row is listed with its price unknown. Requires admin
-**and** Enterprise (`model_catalog_overrides`).
+neither; with neither the row is listed with its price unknown. For
+`openai_compatible`, choose the connection that serves the model; the context
+window you give then applies to that connection only. Requires admin **and**
+Enterprise (`model_catalog_overrides`).
 
 ### 5.3 `openai_compatible` — the endpoint the app has never met
 
@@ -844,7 +849,12 @@ every deployment of it**; adding `model_id` makes it per-deployment and wins for
 that one. All override prices are USD; non-USD is rejected at write.
 
 **Manual registration** writes a catalogue row with `discovery_source = admin`,
-never overwritten by the seed job or a sweep.
+never overwritten by the seed job or a sweep. Registering a model that is already
+registered on the same connection changes only the fields the request names; `null`
+clears one. `account_ref` is the key of a connection of the same provider, or
+`global` (the default). `context_window` is a positive whole number, sent as a JSON
+number; left out, `null` or 0 means that it is not known. For a connection's context, its own registration counts first, then a
+`global` one; another connection's registration never does.
 
 **REST** — `GET/POST/DELETE /itmip_llm/model_price_override`. GET lists
 overrides and manual rows; POST with `kind=override` upserts an override and
@@ -868,12 +878,13 @@ What is on it:
 | Provider tabs | One tab per provider that has models, plus **Discovery history**. (Before 2.7.5 a provider dropdown.) |
 | The catalogue table | The provider's rows with price status, provenance, `price_as_of`, and a **⌛ staleness marker past 90 days**. |
 | **For agents** column (2.8.3) | *Supported*, *Not supported* or *Not rated*, with the reason under it for a model Adjutant AI does not use (for example *"Flash-Lite class: too small for agents."*). Every model is listed, discovered ones too (§3.10). |
+| **Context** column (2.8.4) | How many tokens the model accepts, and where that number came from: set by an administrator, read from the server, or from the model catalogue. A dash when it is not known. |
 | **Available in Console** column | The switch described in [4.5](#45-what-restricts-which-models-a-user-may-pick). Locked on, with the configuration named in the tooltip, for a configuration's own model. Disabled for a model that is not ready for agents. |
 | **Came from** column | Plain words — *Shipped* / *Discovered &lt;date&gt;* / *Admin* — instead of the raw `discovery_source` enum. |
 | **Refresh from providers** | Runs a sweep now. 403s below Professional. |
 | **Set price** *(per row)* | Opens the *Set price* dialog with that row's model filled in. Enterprise admins only. |
 | **Discovery history** tab | Every sweep with its date and time (your local time, UTC in the tooltip), provider, trigger, status, models found, priced and the catalogue version. Every status other than ok carries a plain explanation from the run's own warnings, for example *"No API key is configured for this provider, so its models were not listed."* For Azure OpenAI, a partial run means *"No Azure account is configured for discovery, so its deployments were not listed."* Non-discovery tiers see an upgrade explainer instead. |
-| *Price overrides* and *Registered models* | Two lists with **+ Set price** and **+ Register model**, and Edit and Delete per row. Each opens a dialog with labelled fields, the prices in US dollars per 1 million tokens, a worked cost example, and the server's own reason when a value is refused. Enterprise admins only; hidden otherwise, and the endpoint 403s regardless. |
+| *Price overrides* and *Registered models* | Two lists with **+ Set price** and **+ Register model**, and Edit and Delete per row. *Registered models* shows each model's connection. Each opens a dialog with labelled fields, the prices in US dollars per 1 million tokens, a worked cost example, and the server's own reason when a value is refused. Enterprise admins only; hidden otherwise, and the endpoint 403s regardless. |
 
 Arriving from a specific LLM configuration opens that provider's tab and highlights
 that configuration's default model (`initialProvider` / `focusModel`).

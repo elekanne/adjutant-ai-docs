@@ -4,7 +4,7 @@ sidebar_position: 13
 
 # Adjutant AI: inbound MCP server (agents over MCP)
 
-**App version:** 2.8.3  ·  **Last updated:** 2026-11-21  ·  **Audience:** Splunk
+**App version:** 2.8.4  ·  **Last updated:** 2026-12-03  ·  **Audience:** Splunk
 admins publishing Adjutant AI's governed agents to other AI agents.
 
 Adjutant AI exposes a small set of tools over the Model Context Protocol so an external AI

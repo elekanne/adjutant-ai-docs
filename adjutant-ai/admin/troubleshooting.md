@@ -4,8 +4,8 @@ sidebar_position: 3
 
 # Troubleshooting — Adjutant AI
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk administrators when something doesn't behave the
 way [USER_MANUAL.md](../user/user-manual.md) /
 [ADMIN_MANUAL.md](./admin-manual.md) /
@@ -138,7 +138,7 @@ without a tenant scope must not see or run agents or tools.
    app's folder name to **App patterns** (`*` catches every app,
    `itmip_*` every app starting with `itmip_`; an exact name is the
    tightest) and/or add a role the user holds to **Role patterns**.
-   Role patterns match the roles assigned to the user directly. A role the user gets through inheritance (for example a custom role that imports `power`) does not match; add the custom role itself.
+   Role patterns match every role the user holds, including a role they get through another role (a custom role that imports `power` matches a pattern that names `power`).
 3. A user needs **both** a matching app pattern **and** a matching
    role pattern to resolve into the Org.
 4. Have the user reload the browser.
@@ -858,7 +858,7 @@ issues are on the AI Toolkit or model side. Run the read-only
 `splunk_check_cdtsm_availability` tool first: it pinpoints the missing
 prerequisite. Background: [CDTSM.md](./integrations/cdtsm-forecasting.md).
 
-### Symptom: the "AI Toolkit – CDTSM …" agent templates don't appear, or refuse to run
+### Symptom: the deep time-series model (CDTSM) agent templates don't appear, or refuse to run
 
 **Cause:** They need the AI Toolkit app (`Splunk_ML_Toolkit`) at
 **5.7.3 or later**. The picker hides them when the app is absent or not
@@ -1624,6 +1624,17 @@ argument, so the tool received an empty or cut-off document.
 model describes it as an intent and the compiler writes the XML, so the
 document never has to fit in one model response. An existing dashboard is
 changed with `splunk_revise_dashboard`, and the model writes only the change.
+
+### Symptom: a step says "The model reached its output limit while writing this call"
+
+**Cause:** The model ran out of output while it was still writing a tool
+call, so the call's input was incomplete. Adjutant did not run it: an
+incomplete call can only fail, or do the wrong thing. The model was told to
+send it again smaller, and the answer goes on from there.
+
+**Fix:** Usually none: the model sends a smaller call. If it keeps
+happening, ask for less at a time (for example fewer panels per dashboard),
+or use a model with a larger output limit.
 
 ### Symptom: the top of a dashboard shows raw HTML as text, e.g. `<div style="…"><h3>How to read this dashboard</h3>…`
 

@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
 three, see [the admin manual](../admin/admin-manual.md) instead: you get extra tabs and
@@ -220,6 +220,8 @@ This is the main workspace. The flow is:
    category…** box, a **Clear** button and a live *"N matches"* counter. The
    tag and category suggestions only offer values that exist in agents
    *you* can see.
+   The search also matches an agent's former name, and the *Uses Splunk AI
+   Toolkit* label on the agents that need that app.
 
    Click the selected tile again to deselect it. Collapse the whole card with
    the **▸ / ▾** chevron in its heading; when collapsed it shows a
@@ -1012,11 +1014,11 @@ anomalies in) it.
 
 **Which one to pick:**
 
-- **AI Toolkit – CDTSM Smart Forecasting** — "where is this metric
+- **Forecast with Splunk's deep time-series model** — "where is this metric
   heading?" Gives a forecast with a shaded "expected range" band.
-- **AI Toolkit – CDTSM Anomaly Detection** — "is this metric behaving
+- **Spot anomalies with Splunk's deep time-series model** — "is this metric behaving
   strangely right now?" Flags the surprising points.
-- **AI Toolkit – CDTSM Predictive Alerting** — "warn me *before* this
+- **Alert before a limit is reached** — "warn me *before* this
   crosses a limit." Creates a scheduled alert (needs the `power` or
   `admin` role).
 

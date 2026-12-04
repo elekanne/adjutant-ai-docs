@@ -4,7 +4,7 @@ sidebar_position: 12
 
 # Custom HTTP tools — authoring guide
 
-**App version:** 2.8.3 · **Last updated:** 2026-11-21 · **Audience:** Splunk admins
+**App version:** 2.8.4 · **Last updated:** 2026-12-03 · **Audience:** Splunk admins
 (`admin` / `sc_admin`) who will author custom tools on the search head where Adjutant AI
 is installed.
 

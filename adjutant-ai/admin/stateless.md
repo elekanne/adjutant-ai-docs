@@ -4,8 +4,8 @@ sidebar_position: 4
 
 # Stateless operation
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk administrators running Adjutant AI on a search head that is
 rebuilt from an image.
 

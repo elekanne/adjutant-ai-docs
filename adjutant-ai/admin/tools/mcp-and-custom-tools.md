@@ -4,8 +4,8 @@ sidebar_position: 11
 
 # Extending Adjutant AI — MCP servers and custom tools
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk administrators connecting Adjutant AI to systems outside
 Splunk, or exposing Adjutant AI's governed agents to other AI agents.
 

@@ -4,8 +4,8 @@ sidebar_position: 16
 
 # CDTSM: Cisco Deep Time Series Model agent templates
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk admins and analysts setting up or running CDTSM forecasting
 and anomaly detection through Adjutant AI.
 **Requires (at runtime, not at app install):** Splunk AI Toolkit (`Splunk_ML_Toolkit`) **>= 5.7.3**
@@ -29,9 +29,9 @@ and anomaly detection through Adjutant AI.
 
 | Agent template | Answers | Output |
 |---|---|---|
-| **AI Toolkit – CDTSM Smart Forecasting** | "Where will this metric go in the next N hours?" | saved search + dashboard (Forecast Chart, confidence band) |
-| **AI Toolkit – CDTSM Anomaly Detection** | "Is the current behaviour of this metric surprising?" | saved search + dashboard (Anomaly Detection Chart, segments + bands) |
-| **AI Toolkit – CDTSM Predictive Alerting** | "Alert me *before* this metric crosses a threshold" | saved search + dashboard + scheduled alert (forecast-crosses-threshold). **Requires `power`/`admin`.** |
+| **Forecast with Splunk's deep time-series model** | "Where will this metric go in the next N hours?" | saved search + dashboard (Forecast Chart, confidence band) |
+| **Spot anomalies with Splunk's deep time-series model** | "Is the current behaviour of this metric surprising?" | saved search + dashboard (Anomaly Detection Chart, segments + bands) |
+| **Alert before a limit is reached** | "Alert me *before* this metric crosses a threshold" | saved search + dashboard + scheduled alert (forecast-crosses-threshold). **Requires `power`/`admin`.** |
 
 All three appear in the agent picker in the Console **only when MLTK >= 5.7.3 is installed** (they declare `dependent_apps = [{Splunk_ML_Toolkit, 5.7.3}]`). They share the `cdtsm-discipline` skill, which carries the hard rules (fixed-resolution data, >=60 / <=30k points, mode-specific parameter exclusions, no model sharing, rate limit, on-prem dependency). They do **not** include the training-based skills (`ml-aiworkbench-naming-and-share`, `ml-data-readiness-precheck`, `ml-self-correct-budget`).
 
@@ -205,11 +205,15 @@ Two plain-language KPIs off that one search, plus the Forecast Chart over the he
   | eval _in=if('<field>'>='lower<C>(predicted(<field>))' AND '<field>'<='upper<C>(predicted(<field>))',1,0)
   | stats avg(_in) AS c | eval coverage=round(c*100,1)
   ```
-- **Accuracy %** — `1 − MAPE`, computed in eval (the `score` command has no MAPE):
+- **Average error %** — on the last `<H>` rows with an actual (the held-back rows, by position): the sum of
+  |actual − forecast| over the sum of |actual|. The tile shows no value unless every held-back row has a forecast and
+  the actuals do not sum to 0. It is never shown as an accuracy: `1 − MAPE` goes below zero when the actual values are
+  small. The tool measures it on the backtest snapshot and gives the tile's search as `forecast_panels.average_error`:
   ```spl
-  | where isnotnull('predicted(<field>)')
-  | eval _e=abs('<field>'-'predicted(<field>)')/abs('<field>')
-  | stats avg(_e) AS m | eval accuracy=round((1-m)*100,1)
+  | where isnotnull('<field>') | tail <H>
+  | stats count AS held count(eval(if(isnotnull('predicted(<field>)'),1,null()))) AS covered
+          sum(eval(abs('<field>'-'predicted(<field>)'))) AS e sum(eval(abs('<field>'))) AS a
+  | eval average_error=if(covered=held AND a>0, round(100*e/a,1), null()) | fields average_error
   ```
 
 ### 7.3 The `score` command (MLTK) — available metrics

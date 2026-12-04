@@ -4,8 +4,8 @@ sidebar_position: 8
 
 # Tool catalogue
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk admins managing which tools the assistant may use, and how
 they are scoped per Org and Business Unit.
 
@@ -20,7 +20,7 @@ tweaking.
 
 | Layer | What it is | Lives in | Touch it when |
 |---|---|---|---|
-| **Tool** | A function the assistant can call, for example `splunk_run_search` or `splunk_compile_dashboard`. 176 are built in (including the Splunk Security Essentials tools and the agent authoring tools), plus your custom HTTP tools and the tools imported from MCP servers. | The app's built-in catalogue and the **Tools** tab | You need a new *capability*: talk to a new system, or create a new kind of object. |
+| **Tool** | A function the assistant can call, for example `splunk_run_search` or `splunk_compile_dashboard`. 177 are built in (including the Splunk Security Essentials tools and the agent authoring tools), plus your custom HTTP tools and the tools imported from MCP servers. | The app's built-in catalogue and the **Tools** tab | You need a new *capability*: talk to a new system, or create a new kind of object. |
 | **Skill** | A reusable rule the assistant must follow ("no emojis in dashboards", "AI Toolkit models follow the `aiworkbench` naming pattern", "a proof dashboard shows the artifact working"). Plain text, no code, placed in front of the agent template's prompt. See [Skills](./skills.md). | The `itmip_ai_skills` KV store collection and the **Skills** tab | A rule applies to several agent templates and should live in one place. |
 | **Agent template** | A governed task: its steps, its form inputs, the names of what it creates, its tools and the skills it includes (`includes_skills`). Every action is gated and logged. | The `itmip_ai_use_cases` KV store collection and the **Agents** tab | You want to add or refine one end-user task, with its own questions and its own output. |
 | **Knowledge** | Reference material the assistant pulls when it needs it: rules, curated entries, command and visualization notes, the configuration specification, the CIM models and the facts it has learned. See [Knowledge layer](./knowledge-layer.md). | Knowledge connectors and the **Knowledge** tab | The assistant needs to know something about your environment or your practices. |
@@ -83,7 +83,7 @@ Instead the app:
    **essentials set** of 25 tools (search, saved searches, lookups,
    dashboards, alerts, the AI Toolkit check, and the seven universal
    tools for the version, agent templates, tool routing and knowledge),
-   not all 176. The model finds and **unlocks** the rest on demand by
+   not all 177. The model finds and **unlocks** the rest on demand by
    calling `splunk_route_tools`: the tools it returns are added to the
    offered set for the rest of the conversation, so the model can call
    Enterprise Security, ITSI, TrackMe, AI Toolkit, Dashboard Studio,
@@ -115,11 +115,11 @@ split so you can see it working.
 
 ## Built-in tool catalogue
 
-The app ships **176 built-in tools**. By source category
+The app ships **177 built-in tools**. By source category
 (a few tools carry two): `enterprise-security` 19 · `trackme` 19 ·
 `servicenow` 17 · `itsi` 16 · `dashboards-simplexml` 3 ·
 `dashboards-studio` 5 · `data-onboarding` 12 · `knowledge-objects` 12 ·
-`network-policy` 13 · `fraud` 10 · `splunk-core` 10 · `ai-toolkit` 8 ·
+`network-policy` 13 · `fraud` 10 · `splunk-core` 10 · `ai-toolkit` 9 ·
 `search` 10 · `knowledge` 5 · `security-content` 5 · `templates` 5 ·
 `data-platform` 3 · `alerts` 2 · `dashboards-compiler` 3 ·
 `visualizations` 2 · `metrics` 1 · `routing` 1.
@@ -134,7 +134,7 @@ Every built-in tool, by category (a tool with two categories is listed under bot
 <!-- generated:tool-categories (scripts/gen_knowledge_docs.ts; do not edit) -->
 | Category | Tools | Names |
 |---|---|---|
-| `ai-toolkit` | 8 | `splunk_check_cdtsm_availability`, `splunk_share_mltk_model_globally`, `splunk_check_ml_capabilities`, `splunk_proof_snapshot`, `splunk_list_ml_models`, `splunk_ai_command`, `profiling_capabilities`, `profiling_build_profile` |
+| `ai-toolkit` | 9 | `splunk_check_cdtsm_availability`, `splunk_share_mltk_model_globally`, `splunk_check_ml_capabilities`, `splunk_cluster_select`, `splunk_proof_snapshot`, `splunk_list_ml_models`, `splunk_ai_command`, `profiling_capabilities`, `profiling_build_profile` |
 | `alerts` | 2 | `splunk_create_alert`, `splunk_update_alert` |
 | `dashboards-compiler` | 3 | `splunk_dashboard_context`, `splunk_compile_dashboard`, `splunk_revise_dashboard` |
 | `dashboards-simplexml` | 3 | `splunk_dashboard_context`, `splunk_get_dashboard_xml`, `splunk_get_dashboard_panel_data` |
@@ -189,6 +189,11 @@ that need more than a name:
   marks the treemap as a preview visualization, and the answer says so. A click on an
   inner box can set a filter. Otherwise the panel is built as a bar chart of the outer
   field, and the answer says why.
+  From 2.8.4 a dashboard can hold a **scatter chart**: one point per row, two numbers
+  against each other, each point coloured by its group. Its search ends with the group
+  and the two numbers. It shows at most 5,000 points; with more rows it shows every
+  n-th row, so the points still cover all of them. Any other search is shown as a table,
+  and the answer says why.
   From 2.8.3 a chart or a single value can be drawn as **one small chart per value** of a
   field (Splunk's trellis), on both dashboard types, only when you ask for one chart per
   value, for example "one chart per host". The field must be one the search groups by: a
@@ -257,7 +262,7 @@ that need more than a name:
 - **`knowledge`**: the three knowledge tools, `splunk_report_knowledge_use` and
   `splunk_memory`. See [Knowledge layer](./knowledge-layer.md).
 
-Of the 176 tools, 145 only read, 25 write and 6 change privileged objects
+Of the 177 tools, 145 only read, 26 write and 6 change privileged objects
 (Enterprise Security notables and investigations, ITSI episodes, global AI Toolkit
 model sharing, and two firewall tools). A tool that creates an object returns
 `{ok, kind, name, action, url}`, so the **Created in Splunk** panel can link to it.
@@ -297,11 +302,14 @@ trust it. In 2.7.5:
   again, and polls search jobs more often at first.
 - **A compiled dashboard gets a Data quality header.** `splunk_compile_dashboard`
   adds a header with the ingestion health check for the data the dashboard reads.
+  A dashboard whose searches all read a lookup or CSV file gets a source line
+  instead: the file, and for a proof snapshot its rows and the rows of the
+  source file that were used.
 
 ## Knowledge each tool uses or creates
 
 <!-- generated:tool-knowledge (scripts/gen_knowledge_docs.ts; do not edit) -->
-44 of the 176 built-in tools read the knowledge layer or create something in Splunk. Every other tool reads Splunk and leaves nothing behind.
+45 of the 177 built-in tools read the knowledge layer or create something in Splunk. Every other tool reads Splunk and leaves nothing behind.
 
 | Tool | Category | Effect | Knowledge it uses | Knowledge it creates |
 |---|---|---|---|---|
@@ -329,6 +337,7 @@ trust it. In 2.7.5:
 | `splunk_search_knowledge` | knowledge | read | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge) | none |
 | `splunk_get_knowledge_entry` | knowledge | read | [knowledge connectors](./knowledge-layer.md#how-the-assistant-reads-knowledge), [knowledge unlocks tools](./knowledge-layer.md#knowledge-unlocks-tools) | none |
 | `splunk_report_knowledge_use` | knowledge | write | none | [telemetry events](./knowledge-layer.md#telemetry) |
+| `splunk_cluster_select` | ai-toolkit | write | none | [lookups](./knowledge-layer.md#lookups) |
 | `splunk_proof_snapshot` | ai-toolkit | write | none | [lookups](./knowledge-layer.md#lookups) |
 | `splunk_create_alert` | alerts | write | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts) |
 | `splunk_update_alert` | alerts | write | none | [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts) |
@@ -1005,7 +1014,7 @@ the returned headers.
 ## Runner-side tools: the gate is the action grant, not the tool list
 
 Two tools exist that you will **not** find on the **Tools** tab, cannot
-enable or disable per Org/BU, and will not see in the 176 counted above.
+enable or disable per Org/BU, and will not see in the 177 counted above.
 They are advertised by the **unattended integration runner** to a
 scheduled integration, not by the interactive dispatcher:
 

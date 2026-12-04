@@ -4,8 +4,8 @@ sidebar_position: 9
 
 # Skills
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk admins who decide what rules shape the assistant's work, and who edit
 skills or agent templates.
 
@@ -85,7 +85,7 @@ The app ships **51 skills**.
 | [viz-best-fit](#viz-best-fit) | Visualization best-fit selection | dashboards, visualization | Operational | 16 |
 | [alert-companion-dashboard](#alert-companion-dashboard) | Alerts never ship alone — companion dashboard mandatory | alerts | Operational | 3 |
 | [ml-aiworkbench-naming-and-share](#ml-aiworkbench-naming-and-share) | MLTK aiworkbench naming + global share handler | ai-toolkit | Operational | 10 |
-| [ml-data-readiness-precheck](#ml-data-readiness-precheck) | MLTK data-readiness pre-check | ai-toolkit | Operational | 7 |
+| [ml-data-readiness-precheck](#ml-data-readiness-precheck) | MLTK data-readiness pre-check | ai-toolkit | Operational | 6 |
 | [ml-self-correct-budget](#ml-self-correct-budget) | MLTK self-correct loop (max 3 attempts per object) | ai-toolkit | Operational | 9 |
 | [feed-health-verdict](#feed-health-verdict) | TrackMe feed-health pre-flight + explicit verdict | data-platform | Operational | 43 |
 | [metric-vs-event-index-aware](#metric-vs-event-index-aware) | Metric vs event index awareness | search | Operational | 10 |
@@ -222,7 +222,7 @@ Gives the assistant a fixed order of performance priorities when it writes or re
 - **Title in the app:** SPL performance priorities
 - **Category:** search. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 39: Build a SPL search; Improve an existing SPL; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; MITRE ATT&CK: turn an ESCU detection into a search for your data; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Behavioral Profile Builder
+- **Agent templates:** 39: Build a SPL search; Improve an existing SPL; Build a Simple XML dashboard; Improve a Simple XML dashboard; Build / improve an alert; Build / improve a report; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Ask an AI model about your data (ai command); Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Tune a noisy correlation search; MITRE ATT&CK: turn an ESCU detection into a search for your data; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Behavioral Profile Builder
 - **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -238,7 +238,7 @@ Makes the assistant validate every search against the user's environment before 
 - **Title in the app:** SPL validation + self-correct loop
 - **Category:** search. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 40: Build a SPL search; Improve an existing SPL; Build / improve an alert; Build / improve a field extraction; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; Data enrichment helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; MITRE ATT&CK: turn an ESCU detection into a search for your data; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Fraud Ring Mapper; Behavioral Profile Builder; Fraud Command Center
+- **Agent templates:** 40: Build a SPL search; Improve an existing SPL; Build / improve an alert; Build / improve a field extraction; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Data correlation helper; Data enrichment helper; Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Do I need machine learning?; Score with your own ONNX model; Score with an AWS SageMaker model; Audit & refresh an existing ML use case; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; MITRE ATT&CK: turn an ESCU detection into a search for your data; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Rule Builder; Fraud Ring Mapper; Behavioral Profile Builder; Fraud Command Center
 - **Tools it steers:** `splunk_run_search`, `splunk_list_indexes`, `splunk_get_lookup_sample`, `splunk_create_saved_search`, `splunk_create_alert`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts)
@@ -254,7 +254,7 @@ Requires that every saved artifact ends with a proof dashboard someone can open 
 - **Title in the app:** Every artifact implies a proof dashboard
 - **Category:** dashboards. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 16: Build / improve an alert; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Investigation; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center
+- **Agent templates:** 16: Build / improve an alert; Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Investigation; Fraud Data Coverage Audit; Fraud Ring Mapper; Fraud Command Center
 - **Tools it steers:** `splunk_compile_dashboard`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)
@@ -270,7 +270,7 @@ Makes the assistant pick the chart that best fits the question. It first checks 
 - **Title in the app:** Visualization best-fit selection
 - **Category:** dashboards, visualization. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 16: Build a Simple XML dashboard; Improve a Simple XML dashboard; Data visualization helper; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard
+- **Agent templates:** 16: Build a Simple XML dashboard; Improve a Simple XML dashboard; Data visualization helper; Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard
 - **Tools it steers:** `splunk_list_visualizations`, `splunk_get_visualization_docs`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -286,7 +286,7 @@ Requires every scheduled alert to ship with a companion diagnostic dashboard, cr
 - **Title in the app:** Alerts never ship alone — companion dashboard mandatory
 - **Category:** alerts. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 3: Build / improve an alert; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Outlier ALERT + diagnostic dashboard
+- **Agent templates:** 3: Build / improve an alert; Alert before a limit is reached; Alert on unusual values, with a diagnosis dashboard
 - **Tools it steers:** `splunk_compile_dashboard`, `splunk_create_alert`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards)
@@ -302,7 +302,7 @@ Makes every model an agent creates follow the `aiworkbench` naming pattern for t
 - **Title in the app:** MLTK aiworkbench naming + global share handler
 - **Category:** ai-toolkit. **Status:** Operational.
 - **Needs:** Splunk_ML_Toolkit 5.0.0 or later
-- **Agent templates:** 10: AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case
+- **Agent templates:** 10: Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Ask an AI model about your data (ai command); Audit & refresh an existing ML use case
 - **Tools it steers:** `splunk_share_mltk_model_globally`, `splunk_create_saved_search`, `splunk_run_saved_search_by_name`, `splunk_proof_snapshot`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections)
@@ -318,7 +318,7 @@ Makes the assistant run a short data-readiness summary with `splunk_run_search` 
 - **Title in the app:** MLTK data-readiness pre-check
 - **Category:** ai-toolkit. **Status:** Operational.
 - **Needs:** Splunk_ML_Toolkit 5.0.0 or later
-- **Agent templates:** 7: AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Stats vs ML decision helper
+- **Agent templates:** 6: Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Do I need machine learning?
 - **Tools it steers:** `splunk_run_search`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -334,7 +334,7 @@ Caps every model-related artifact (training search, scoring search, dashboard, a
 - **Title in the app:** MLTK self-correct loop (max 3 attempts per object)
 - **Category:** ai-toolkit. **Status:** Operational.
 - **Needs:** Splunk_ML_Toolkit 5.0.0 or later
-- **Agent templates:** 9: AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; Audit & refresh an existing ML use case
+- **Agent templates:** 9: Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Audit & refresh an existing ML use case
 - **Tools it steers:** none named
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -350,7 +350,7 @@ Makes the assistant check TrackMe feed health with `trackme_health_for_indexes`,
 - **Title in the app:** TrackMe feed-health pre-flight + explicit verdict
 - **Category:** data-platform. **Status:** Operational.
 - **Needs:** trackme
-- **Agent templates:** 43: Build / improve an alert; Data onboarding helper; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; Change Forensics: what changed before it broke; ITSI — Automatic Root Cause Analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder; Fraud Command Center
+- **Agent templates:** 43: Build / improve an alert; Data onboarding helper; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Data troubleshooting helper; Investigation; ES — Triage a notable; ES — Investigate a user; ES — Investigate a host; ES — Investigate an IOC; ES — Phishing email triage; ES — Lateral movement check; ES — Detection coverage gap analysis; ES — Daily SOC handoff summary; ES — Tune a noisy correlation search; MITRE ATT&CK: coverage without Enterprise Security; Change Forensics: what changed before it broke; ITSI — Automatic Root Cause Analysis; ITSI — Diagnose service degradation; ITSI — Root-cause an episode; ITSI — Service health timeline; ITSI — KPI threshold review; ITSI — Impact analysis; ITSI — Episode triage queue summary; ITSI — Entity health check; TrackMe — Morning data-health check; TrackMe — Empty-result investigator; TrackMe — ITSI KPI root-cause assistant; TrackMe — ES detection data-readiness check; TrackMe — Event-count anomaly deep dive; TrackMe — Onboard a new data source; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Alert Triage; Fraud Notable Triage (Enterprise Security); Benefits and Claims Triage; Behavioral Profile Builder; Fraud Command Center
 - **Tools it steers:** `trackme_health_for_indexes`, `trackme_list_acks`, `trackme_list_maintenance`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** none
@@ -430,7 +430,7 @@ Makes the assistant check whether a name is already taken before saving any name
 - **Title in the app:** Knowledge object name-collision handling
 - **Category:** knowledge-objects. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 21: Build a SPL search; Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Build / improve an alert; Data Source Onboarding (full); AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Audit & refresh an existing ML use case; MITRE ATT&CK: turn an ESCU detection into a search for your data; Create your own agent
+- **Agent templates:** 21: Build a SPL search; Improve an existing SPL; Explain a SPL search; Improve a Simple XML dashboard; Build / improve an alert; Data Source Onboarding (full); Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Ask an AI model about your data (ai command); Audit & refresh an existing ML use case; MITRE ATT&CK: turn an ESCU detection into a search for your data; Create your own agent
 - **Tools it steers:** `splunk_list_saved_searches`, `splunk_get_dashboard_xml`, `splunk_get_dashboard_studio_json`, `splunk_list_ml_models`, `splunk_list_lookups`, `splunk_update_saved_search`, `splunk_revise_dashboard`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [saved searches and alerts](./knowledge-layer.md#saved-searches-and-alerts), [dashboards](./knowledge-layer.md#dashboards)
@@ -494,7 +494,7 @@ Governs work with the pre-trained Cisco Deep Time Series Model, which has no tra
 - **Title in the app:** Cisco Deep Time Series Model (CDTSM) discipline
 - **Category:** ai-toolkit. **Status:** Operational.
 - **Needs:** Splunk_ML_Toolkit 5.0.0 or later
-- **Agent templates:** 3: AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting
+- **Agent templates:** 3: Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached
 - **Tools it steers:** `splunk_list_apps`, `splunk_share_mltk_model_globally`, `splunk_compile_dashboard`, `splunk_run_search`, `splunk_proof_snapshot`, `trackme_health_for_indexes`, `splunk_list_visualizations`, `splunk_get_visualization_docs`, `splunk_check_cdtsm_availability`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards), [lookups](./knowledge-layer.md#lookups), [KV store collections](./knowledge-layer.md#kv-store-collections)
@@ -766,7 +766,7 @@ Changes how dashboards are built: the assistant writes a description of the dash
 - **Title in the app:** Dashboards as an intent, not as markup
 - **Category:** dashboards. **Status:** Operational.
 - **Needs:** no other app
-- **Agent templates:** 25: Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; AI Toolkit – Smart outlier detection (single metric); AI Toolkit – Multi-field anomaly detection; AI Toolkit – Smart forecasting; AI Toolkit – CDTSM Smart Forecasting; AI Toolkit – CDTSM Anomaly Detection; AI Toolkit – CDTSM Predictive Alerting; AI Toolkit – Smart clustering; AI Toolkit – Smart prediction (categorical or numeric); AI Toolkit – Outlier ALERT + diagnostic dashboard; AI Toolkit – Bring your own ONNX model (score in Splunk); AI Toolkit – Score against an AWS SageMaker endpoint; AI Toolkit – Ask an external LLM about your Splunk data (`ai` command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Command Center
+- **Agent templates:** 25: Improve an existing SPL; Explain a SPL search; Build a Simple XML dashboard; Build a Dashboard Studio dashboard; Build / improve an alert; Cribl Stream → Splunk data-quality check; Edge Processor → Splunk data-quality check; Spot unusual values in one measure; Spot unusual combinations across measures; Forecast a measure; Forecast with Splunk's deep time-series model; Spot anomalies with Splunk's deep time-series model; Alert before a limit is reached; Find natural groups; Predict an outcome or value; Alert on unusual values, with a diagnosis dashboard; Score with your own ONNX model; Score with an AWS SageMaker model; Ask an AI model about your data (ai command); Investigation; ATT&CK Tactic Hunt — Technique Coverage Dashboard; Fraud Data Coverage Audit; Fraud Rule Builder; Fraud Ring Mapper; Fraud Command Center
 - **Tools it steers:** `splunk_compile_dashboard`, `splunk_dashboard_context`, `splunk_revise_dashboard`
 - **Knowledge it uses:** none
 - **Knowledge it creates:** [dashboards](./knowledge-layer.md#dashboards)

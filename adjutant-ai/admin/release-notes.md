@@ -7,12 +7,12 @@ sidebar_position: 19
 Every release in full: what is new, what changed and what was fixed, with the reasons. The short
 summary for each release is on the Splunkbase listing.
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 
 > **About version numbers.** Releases once numbered 0.10–0.13 were renumbered to
 > 1.0–1.3 to reflect production maturity — no behaviour changed. The current release is
-> **2.8.3**, a maintenance release on **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
+> **2.8.4**, a maintenance release on **2.8.3**, **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
 > request and lets you stop it, and **multi-source reconciliation** arrives as a Preview.
 > 2.7.0 sits on top of **2.5.9**'s setup wizard that says which model actually answered and why a
 > gateway lists none, a ninth option for self-hosted and in-house models, and connection checks that
@@ -31,6 +31,189 @@ summary for each release is on the Splunkbase listing.
 > included below.
 
 ---
+
+## 2.8.4
+
+- **Changed:** unattended agent runs ask the model for longer answers: the same output limit the Console uses (up to
+  16,384 tokens, or the model's own limit for Claude through Splunk) instead of a fixed 4,096, and wait as long as
+  such an answer needs. Set `[agent_runner] max_output_tokens` to a number to pin it. When a model's context window
+  is known, a request gets what is left of it for the answer; when too little is left, it is not sent, and Adjutant
+  AI says how many tokens the model accepts and how many the request needs.
+- **Changed:** a Change Forensics run may now use up to 300,000 tokens, set by the new `[agent_runner]
+  cf_token_budget`; other agent runs keep `token_budget` (200,000). At 200,000 some Change Forensics runs ended before
+  they could reply, because each step resends the run's context.
+- **Changed:** a connection that calls the AI service from the browser no longer falls back to the Anthropic
+  key stored by the first versions of the app when it has no key of its own; give the connection its own key.
+  Settings still says when that old key is stored, so an administrator can delete it.
+- **Changed:** a question asked without picking an agent starts on the right agent one step sooner. The router now
+  gets the list of agents you may use with your question, so it picks one in its first step instead of asking for the
+  list first. The list is the same one it asked for (your Org, business unit, roles and installed apps). With more
+  than 120 agents, or a very long list, it asks for the list as before.
+- **Fixed:** when a model reached its output limit in the middle of a tool call, the incomplete call was run anyway
+  and failed with a misleading error, sometimes several times in a row. The call is now not run; the model is asked to
+  send it again smaller, and the step says the output limit cut it off.
+- **Fixed (security):** when the app opened, it could send a user the endpoint and model of AI connections that belong
+  to another Organisation. It now sends only the connections the user may use, the same ones the connection picker
+  shows, including a connection another Organisation shares with one of the user's roles.
+- **Fixed (security):** credentials in text were not always redacted on the server: an Authorization or x-api-key
+  header, a "password: …" written with a colon, a Google API key, and short values (6 characters or more) could reach
+  the conversation history, the audit log, tool results, the support bundle and the OCSF telemetry. One rule set now
+  redacts them everywhere, the same way the browser does. With the audit content mode full_prompt, the stored prompt
+  and response keep everything except credential values.
+- **Fixed:** when the list of agents could not be loaded, the first question was sent anyway, without the router, the
+  general guardrails and the agent's tool limits, while a warning claimed the app was using built-in defaults. The app
+  now tries again once; if the list still cannot be loaded, the first question is not sent, and a Retry button appears
+  next to Run.
+- **Fixed:** a published dashboard's Methodology panel said no claim was made about what its searches return, even
+  when the check before publishing had seen its panels return rows. It now says how many of its panels returned rows
+  in that check.
+- **Fixed:** when a page could not be shown because of an error, the whole app went blank, with its tabs and Help. Only that
+  page is affected now: it shows the error and a Try again button, the other tabs keep working, and a support package made
+  from Help includes the error.
+- **Fixed:** the License tab could stay on Loading, or fail to show, when the license could not be read. It now says what
+  happened and offers a Retry button, and shows — for a value it cannot read.
+- **Fixed:** sharing an AI Toolkit model was always shown as "Change not confirmed", even when the model was shared,
+  while the agent was told it was shared. The app now reads the sharing back after writing it. The step is done only
+  when Splunk shows the model shared with all apps; when Splunk shows otherwise, the step fails and says what it shows.
+- **Fixed:** a compiled dashboard whose searches all read a lookup or CSV file opened with "Data quality: NOT FULLY
+  VERIFIED … missing evidence", although a file has no ingestion to check. It now says where its numbers come from: the
+  file, and for an AI Toolkit proof snapshot its rows, when it was scored, and how many rows of the source file were
+  used and why the rest were left out. A dashboard that also reads indexed events keeps the check for those.
+- **Fixed:** a compiled dashboard's chart colours were set on field names, which match no series, so most had no
+  effect: in a chart of failed and healthy disks, neither was coloured. Colours now go to the series the chart draws,
+  so failed is red and healthy is green. A dashboard whose explanation names a colour no chart uses (such as "failed is
+  red" when nothing is) is not published until the sentence or the chart is corrected.
+- **Fixed:** an AI Toolkit agent could replace a field with its logarithm before training, so its results table
+  showed log values under the original field's name. A search that writes a transform of a field back into that
+  field before `fit` or `apply` is now refused, and the agents write it to a new field (for example
+  `SMART_1_Raw_log`) and keep the original.
+- **Fixed:** running an AI Toolkit agent again with the same answers trained its models into the same names and
+  replaced the earlier models without asking, and it replaced the earlier dashboard's snapshot before you were asked
+  about the dashboard's name. Training into a model that already exists, and writing over a snapshot that a published
+  dashboard reads, now asks first: save under a new version (the default), replace, or cancel.
+- **New:** a compiled dashboard can open with its explanation. The top section, below the filters, has three parts:
+  - how to read the dashboard and what it shows;
+  - a table of the groups, and a card for each group with what sets it apart (a bar per feature on Simple XML, a
+    number on Dashboard Studio);
+  - what to do with it.
+
+  How it was built and what to check if a group looks wrong are at the bottom, with a short glossary. Each group's
+  share and its rate against the overall rate are worked out by the compiler. A dashboard whose group sizes do not
+  add up to the rows of the snapshot it reads is not published.
+- **Changed:** the AI Toolkit agents are named by what they do: for example *Find natural groups* instead of *AI
+  Toolkit – Smart clustering*, and *Forecast a measure* instead of *AI Toolkit – Smart forecasting*. Each one carries
+  the label "Uses Splunk AI Toolkit", and a search for the old words ("AI Toolkit", "clustering", "forecast") still
+  finds them. Only the names change: an agent you have not edited takes its new name on upgrade and keeps its id, so
+  the alerts, schedules and dashboards that use it keep working. An agent you have edited, and your own copies, keep
+  the names they have.
+- **New:** a compiled dashboard can show a scatter chart: one point per row, two numbers against each other, each
+  point coloured by its group. Find natural groups uses it to show the groups side by side. It shows at most 5,000
+  points; with more rows it shows every n-th row, so the points still cover all of them.
+- **Changed:** *Find natural groups* makes the choices an analyst would, on the AI Toolkit installed on your search
+  head. It picks the fields to group on, leaving out dates, identifiers, mostly empty fields and fields that look like
+  an outcome; an outcome is kept to check the groups against afterwards. It puts the fields on one scale, tries the
+  grouping methods your AI Toolkit has with different numbers of groups, within a fixed number of searches, and keeps
+  the model whose groups are best separated. The answer says why each field was used or left out, how clearly the
+  groups are separated, and what sets each group apart. You can still name the fields and the number of groups
+  yourself. Groups are formed from numbers and categories only; free text is left out.
+- **Changed:** the forecasting, prediction and unusual-values agents start from your question, never overwrite a
+  model without asking, give the same result when re-run on the same data, and say in one line how good the result
+  is: how many points were marked unusual, how far off the forecast was on the last points it did not see, or how
+  often the prediction was right on 1 in 5 rows it never saw. A prediction model now learns from 4 of every 5 rows
+  and is checked on every 5th, instead of on a random share.
+- **Fixed:** *Find natural groups* could stop with an AI Toolkit scoring error when you named no fields and one of the
+  numbers of groups it tried put every row in a single group. That option is now set aside and the choice goes on with
+  the others. It stops only when no option gives real groups, and then says so in plain words.
+- **Fixed:** the answer of *Find natural groups* could state a row total it had estimated. It now uses the number of
+  rows the grouping measured. The AI Toolkit agents that check the data before training now count a total directly,
+  and never add up a table that was cut short.
+- **Fixed:** *Find natural groups* saved its scoring search before the dashboard was named, so the search's
+  description could link to an earlier version's dashboard. The searches are now saved after the dashboard and link to
+  the dashboard that was actually published. Without a dashboard there is no link.
+- **Changed:** on a *Find natural groups* dashboard, the separation tile and the table of the methods tried now show
+  the figures from the grouping itself, not values typed into the panel. So they count as checked panels. The "closest
+  group" table is no longer shown; the groups that lie closest together are named in the dashboard's "if a group looks
+  wrong" text.
+- **Fixed:** the training search of *Find natural groups* was refused when it was saved ("the field as does not exist
+  in the training rows"), so the model could not be retrained from a saved search. The search is now saved.
+- **Fixed:** a forecast from a lookup whose time column stores epoch seconds stopped, saying the time column would not
+  convert. Splunk shows such a column as a date, and the agent converted that date text, which matched nothing. The
+  lookup sample now says what each time column stores and how to turn it into a time. The AI Toolkit agents use that.
+- **Fixed:** a saved search that reads a lookup was reported as checked "over the last hour", and you could be offered
+  a second check "over the full 24 hours", although a lookup has no time range. Such a search is now checked once,
+  over the whole lookup, and the answer says so: "the whole lookup (no time range applies)".
+- **Fixed:** *Find natural groups* could put a group's share of an outcome in loose words, such as "almost all the
+  failures" for half of them. It now reports each group's share of the outcome, and the answer gives that number.
+- **Fixed:** a scatter chart's legend could shorten two group names to the same text, so two groups looked like one.
+  Group names now show in full, in Simple XML and in Dashboard Studio.
+- **Fixed:** when a lookup belongs to another app and this app cannot read it, you could be offered to make it visible
+  here: a change Adjutant AI cannot and will not make. You are now told which app holds the lookup, and what you can
+  do: copy it into this app (if you may create lookups here), ask an admin of that app to share it, or use another
+  lookup or index. Adjutant AI never changes another app's objects.
+- **Fixed:** The adjutantai_start_flow MCP tool was not registered with Splunk MCP Server since 2.8.0 (its input
+  schema used a field the server refuses). It is now registered, so integration flows can be started over MCP.
+- **Fixed:** when you gave the data for an AI Toolkit agent as a search with a filter, for example a lookup followed
+  by a condition on its rows, the agent could keep the lookup and drop the filter. The model then trained and scored
+  on rows you had excluded. A training or scoring search that leaves out part of your search is now refused before it
+  runs or is saved. The agents start from your search exactly as you gave it and add their own steps after it.
+- **Fixed:** on a *Predict an outcome or value* dashboard, the accuracy tile, and for a number the error tiles, were
+  computed over every row. Most of those rows were ones the model had learned from, so the tiles showed a better
+  result than the model achieves on new data. They now use only the rows held back from training, and the dashboard's
+  first version already states that accuracy. On a *Forecast a measure* dashboard, the error tile now uses exactly
+  the last periods the forecast was checked on.
+- **Fixed:** the agent could give the size of a lookup's sample as the size of the lookup, so a large file could be
+  described as holding only a sample's worth of rows. The lookup sample now also counts the file's own rows, and the
+  agent and the step line give that count. When the count cannot be made, no size is given.
+- **Fixed:** the agent could give the time span of a lookup's sample as the time span of the lookup, so a file covering
+  weeks could be described as covering only the first days. The lookup sample now also gives the first and last time
+  in the whole file, and how long that is. When that cannot be read, no span is given.
+- **Fixed:** the scoring search that the *Predict an outcome or value* agent saves could link, in its description, to
+  the dashboard of an earlier run instead of the one this run built. The search is now saved after the dashboard and
+  links to the dashboard that was actually published; without one there is no link. A saved search or alert is no
+  longer saved with a link to a dashboard that the conversation did not build, unless you named that dashboard
+  yourself.
+- **Fixed:** on a *Predict an outcome or value* or *Forecast with Splunk's deep time-series model* dashboard, the
+  second set of saved numbers (the rows held back from training, or the forecast backtest) was not protected like the
+  first. A new run could replace the numbers an earlier dashboard of the same name showed, or save them under a name
+  no dashboard used. They are now saved only under the dashboard's settled name, an earlier dashboard's numbers are
+  replaced only after you agreed, and a dashboard is refused when it would read numbers saved for another dashboard.
+- **Fixed:** *Find natural groups* could train its grouping model on a sample of the rows without saying so. It
+  now says so, with the sample's size, and the saved model uses the same sample that was judged.
+- **Fixed:** the *Forecast a measure* agent trained its model with an option that the AI Toolkit refuses when it
+  scores, so its scoring search failed ("Unexpected parameter: output_fit"). It also forecast too few steps to cover
+  the rows held back from training, and its accuracy could be measured on rows the model had learned from. The model
+  is now trained without that option and forecasts every held-back row plus the horizon you asked for. The error
+  tile uses exactly the held-back rows, and shows no value unless every one of them has a forecast. The agent quotes
+  the counts of rows and forecasts that the tool measured.
+- **Fixed:** an AI Toolkit agent could give a number of rows as a number of things (for example disks), when one
+  thing can have many rows. It now says rows, and counts distinct things only when it has counted them.
+- **Fixed:** a *Forecast a measure* dashboard could show an empty next-period tile, a table with empty forecast
+  columns, "Error rendering Forecast Chart visualization", and a residual chart whose time axis ran to today for data
+  years old. Its quality tile could read below zero, for example -36, as 100 minus the average percentage error. The
+  dashboard's searches now come from the tool with field names quoted the way Splunk reads them, and a dashboard
+  with a field name quoted in a way Splunk does not read is refused before it is published. The quality tile now
+  shows the average error on the held-back periods, the sum of the errors over the sum of the actual values, as
+  "off by N %", and shows no value when it cannot be measured. The *Forecast with Splunk's deep time-series model*
+  backtest shows the same figure. When the model learned from fewer than 1,000 periods, the dashboard says so. A
+  chart over time on any AI Toolkit proof dashboard now ends at the last saved row, not at today.
+- **Fixed:** the assistant no longer says a dashboard, search, lookup, model or index is missing unless something
+  it ran showed that.
+- **Changed:** while *Find natural groups* chooses its groups, which can take several minutes, its step now says where
+  it is: what it is doing, which search it is on out of the most it can run, and how long the whole step has been
+  running. Before, the step showed only the current search, and its time started again with every search. It also
+  checks on each search more often, so a run finishes slightly sooner.
+- **Known issue:** on a *Predict an outcome or value* dashboard, the confusion matrix, the precision and recall per
+  class, the table of misclassified rows and the residual chart still use every row, including the rows the model
+  learned from. They can look better than the model performs on new data. The quality tiles at the top of the
+  dashboard use only held-back rows.
+- **Known issue:** a dashboard chart built by an agent can put a percentage and a count on the same axis, for example
+  the share of correct predictions next to the number of rows checked in each group. The two are in different units,
+  so their bars cannot be compared with each other, and the smaller values can look flat. Read each value on its own,
+  for example by hovering over its bar.
+- **Known issue:** the explanation an agent writes in its answer or on a dashboard can misstate a figure, or give a
+  range that leaves out unusual values: for example a weekday range that skips two low days, or a group's failure rate
+  as 2.5 times the overall rate when the table on the same page says 1.9 times. The tiles and tables hold the measured
+  figures. When the agent notices such an error, it offers to republish the dashboard.
 
 ## 2.8.3
 

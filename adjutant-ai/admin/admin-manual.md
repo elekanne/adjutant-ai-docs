@@ -4,8 +4,8 @@ sidebar_position: 2
 
 # Admin manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.3
-**Last updated:** 2026-11-21
+**App version:** 2.8.4
+**Last updated:** 2026-12-03
 **Audience:** Splunk users holding `admin`, `splunk_admin` **or** `sc_admin`
 on the search head where this app is installed. Those three are the whole
 list — `bin/itmip_llm_common.py` `ADMIN_ROLES` is the single source of truth,
@@ -121,7 +121,7 @@ Help are shared with end users.
 | Unattended *(2.x)* | The home for everything that runs unattended (page heading **Unattended runs**). Five sections: **Integrations**, **Agent jobs**, **Mappings**, **Input sources** (the sources an agent or integration may read from) and **All runs**. **Integrations** lists every integration with its sources, destinations, schedule and last run; opening one shows its flow (source → mapping → destination, drawn from the integration agent's contract and the mapping its run uses), its runs, its watermarks and its schedule, with **Run now** and **Edit schedule**. Two kinds of schedule: a **Scheduled Job** runs an agent and delivers a result (needs the `scheduled_job` capability, Professional+); a **Scheduled Integration** reads a source and writes a target (needs the **`data_integration`** capability, Enterprise and MSP, from 2.7.0). The integration branch is chosen by the type **or** by the bound agent's `integration` tag, so it cannot be booked as a cheaper agent job by relabelling. See the unattended runs and memory guide and the AI Driven Integration guide. |
 | Tokens & Costs | Cost / token analytics, multi-group comparison, over-time charts. Greyed unless licence ≥ Professional. |
 | Orgs & BUs | Org and BU CRUD. Cap-enforced by licence. |
-| Tools | Four sub-tabs since 2.5.9: **Built-in tools** (enable/disable, per-tool metadata overrides, for all **196** of them), **Custom tools** ([the custom-tools guide](./tools/custom-tools-authoring.md)), **MCP servers** (registration, tool import, and per-tool expand + run for debugging), **ServiceNow** ([the ServiceNow guide](./integrations/servicenow.md)). Credentials for MCP and ServiceNow are settable **from the UI** — no backend trip to rotate one. **Full details in [the tool catalogue](./tools/tool-catalogue.md).** |
+| Tools | Four sub-tabs since 2.5.9: **Built-in tools** (enable/disable, per-tool metadata overrides, for all **196** of them), **Custom tools** ([the custom-tools guide](./tools/custom-tools-authoring.md)), **MCP servers** (registration, tool import, and per-tool expand + run for debugging), **ServiceNow** ([the ServiceNow guide](./integrations/servicenow.md)). Credentials for MCP and ServiceNow are settable **from the UI** — no backend trip to rotate one. With the Splunk Platform edition, administrators also see **Platform proposals**: pick findings from a recent D1 (scheduler) or T1 (technical debt) run, make proposals of them, and approve, apply, roll back or package each one; applying asks first and shows exactly which settings change. Its **Exceptions** view records a deviating security setting that C1 found as accepted, with an owner, a reason and a review date; C1 and H0 count it again once that date passes or the setting changes. **Full details in [the tool catalogue](./tools/tool-catalogue.md).** |
 | Audit (1.3.0+) | Per-Org audit search / timeline / consent + governance log / CSV export. **Greyed unless licence ≥ Enterprise (moved from Professional in 1.4.1).** |
 | License | Activate / validate / remove the Cryptolens licence; manage expiry-warning recipients. |
 | Backups | Browse daily KVStore snapshots, inspect manifest + verification + referenced-credentials inventory per backup, trigger an out-of-schedule backup, and run a 3-step dry-run + acknowledge + commit **restore** (0.9.0+). Greyed unless licence ≥ Professional. |
@@ -328,9 +328,13 @@ cannot fetch an agent's prompt just by knowing its name.
   political / racial / illegal / medical / financial-advice content;
   no key/prompt extraction; Splunk + AI-Toolkit topics only).
 - **Router**: the agent named `Default` (`is_default = true`). Used when the
-  user doesn't pick an agent. Calls
-  `splunk_list_use_case_templates` then
-  `splunk_get_use_case_template_prompt` to pick the right one.
+  user doesn't pick an agent. Its first turn carries the list of agents the user
+  may use (the list `splunk_list_use_case_templates` returns), so it picks one and
+  calls `splunk_get_use_case_template_prompt` in its first response. Above 120
+  agents or 20,000 characters the list is left out and the router calls
+  `splunk_list_use_case_templates` first, as before 2.8.4. A router whose text an
+  administrator has changed keeps that text, including its own STEP 1, so it may
+  still ask for the list first and gain no step.
 
 A BU-scoped router overrides the Org-scoped router (the latter
 overrides the global DFLT router).
@@ -613,10 +617,9 @@ The dropdowns are seeded from your live Splunk inventory
 
 A user's active **Org** is resolved per page load: the first Org
 whose `app_patterns` matches the URL's current Splunk app AND whose
-`role_patterns` intersects the user's roles wins. Role patterns match the roles assigned to the
-user directly, not roles a role inherits.
+`role_patterns` intersects the user's roles wins.
 
-Role patterns match the roles assigned to the user directly. A role the user gets through inheritance (for example a custom role that imports `power`) does not match; add the custom role itself.
+Role patterns match every role the user holds, including a role they get through another role: a user whose custom role imports `power` matches a pattern that names `power`. The same goes for a BU's role patterns, a connection's role grants, an approver role and the change reader role.
 
 ### Creating a BU
 
@@ -995,6 +998,8 @@ per-Org history knobs).
 | `run_timeout_seconds` | 300 | Per-run wall-clock cap → `timed_out`, then retried/dead-lettered. Keep it above `llm_request_timeout_seconds`. |
 | `max_turns` | 16 | Per-run tool-use turn ceiling. |
 | `token_budget` | 200000 | Per-run token ceiling. |
+| `cf_token_budget` | 300000 | Per-run token ceiling of a Change Forensics run, used instead of `token_budget` (2.8.4). An empty or invalid value means 300000. |
+| `max_output_tokens` | auto | Each model call's output cap (2.8.4). `auto` uses the Console's rule: the model's own limit from the model catalogue, at most 16,384 (Anthropic through Splunk: its own limit); without a known limit, 16,384 or 8,192 depending on the model. A number pins it. Either way, a call whose model has a known context window gets what the request leaves of it; when that is too little, the call is not sent and the run ends with both numbers. The margin and the smallest answer are `[self_hosted]` settings, described in [Self-hosted models](https://docs.thedutchdatadifference.nl/adjutant-ai/admin/llms/self-hosted-models/). |
 | `runner_max_attempts` | 2 | Attempts before a failing run is **dead-lettered**. The knob that makes failure terminate — without it a crashing run would be retried forever. |
 | `runner_max_memory_mb` | 2048 | Runner memory cap (RLIMIT_AS). Keeps the OOM killer away from splunkd: a runaway run fails instead of the platform. 0 disables. |
 | `runner_max_cpu_seconds` | 120 | Runner **CPU**-time cap (RLIMIT_CPU) — not wall-clock; a run waiting on an LLM burns almost none. 0 disables. |
@@ -1377,6 +1382,24 @@ If you want to verify the pipeline before the threshold is crossed,
 the saved-alert UI has a **Run now** button that dispatches an
 immediate email if an event is in the index.
 
+## Where Adjutant saves a saved search
+
+A saved search that Adjutant creates or updates goes into the app the user is working in. Another app is used only
+when an administrator lists it in `itmip_ai_workbench.conf`:
+
+```
+[write_targets]
+allowed_target_apps = shared_reports, ops_reports
+```
+
+The list is empty by default, and app ids must match exactly. A request for any other app is refused before
+anything is checked or saved, and the refusal names the app the user is in. If Adjutant cannot read the setting,
+it allows no other app.
+
+A saved search that trains a model (`fit … into <model>`) is always private to its owner. Shared, anyone who could
+run it would retrain the model, so a request to share it with the app or globally is refused. Scoring searches
+(`apply`) can be shared, and the model itself is shared with `splunk_share_mltk_model_globally`.
+
 ## Tab: Settings (admin-only extras)
 
 Everything the user manual describes plus:
@@ -1514,6 +1537,17 @@ dialog closes only through **Cancel** or **Register**. Give the provider and the
 name if you want one, and either both prices or neither (the model is then listed with its price
 unknown).
 
+For the provider `openai_compatible` you also choose the **Connection** that serves the model. Its
+context window and classes then apply to that connection only; its price applies to the model on
+every connection. A model registered without a connection applies to **All connections** that have
+no registration of their own.
+
+**Context window, tokens** is optional: the model's total context, as a positive whole number. A
+value given here outranks the one Adjutant AI read from the server or from the model catalogue.
+
+Editing a registered model changes only the fields you change. Its provider, connection and model id
+cannot be changed: delete it and register it again.
+
 **Classes** are checkboxes. Two of them change which model is picked when nothing is chosen:
 **Safe default** (the model an unattended run uses for the provider; give it to one model per
 provider) and **Balanced** (the cheapest balanced model is picked). The others (Cheap, Premium,
@@ -1527,7 +1561,12 @@ words:
 - a price that is not a number, or is negative;
 - a price override without both prices;
 - a registered model with only one of the two prices;
-- a price override with neither a model id nor an underlying model.
+- a price override with neither a model id nor an underlying model;
+- a registered model for `openai_compatible` without a connection (in the dialog), or with a
+  connection that does not exist or belongs to another provider;
+- a context window that is not a positive whole number (empty is allowed);
+- a model id that would take the place of another registered model on the same connection, because
+  the two differ only in characters such as `/`.
 
 The server also accepts a class it does not know, for older rows, and writes one warning to
 `splunkd.log` per save naming it.
