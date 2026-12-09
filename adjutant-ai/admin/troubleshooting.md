@@ -4,8 +4,8 @@ sidebar_position: 3
 
 # Troubleshooting — Adjutant AI
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 **Audience:** Splunk administrators when something doesn't behave the
 way [USER_MANUAL.md](../user/user-manual.md) /
 [ADMIN_MANUAL.md](./admin-manual.md) /
@@ -221,7 +221,7 @@ splunkd proxy path (`/splunkd/__raw/services/itmip_llm/*`) is rejected.
 > row) runs the connection checks over the whole path and names the
 > cause, the owner and the fix. Where it cannot, its **Support
 > package** button builds a file you can inspect and send to
-> `info@thedutchdatadifference.nl`. It contains no API keys, passwords
+> `support@thedutchdatadifference.nl`. It contains no API keys, passwords
 > or tokens.
 
 ### Symptom: "No LLM configuration is set up. Open Settings to add one." / the LLM dropdown is empty

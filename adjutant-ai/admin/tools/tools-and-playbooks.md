@@ -4,8 +4,8 @@ sidebar_position: 7
 
 # Overview: agents and built-in tools
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 **Audience:** Splunk admins, integrators and reviewers who need one flat
 reference of everything that ships in the box: every agent template (a ready
 definition of a governed agent, with every action gated and logged) and every
@@ -297,7 +297,9 @@ a tool it was never offered, and against a modified browser.
 
 ## 3. Agents
 
-The app ships 93 agent templates: 68 operational and 25 in preview (`draft`).
+<!-- generated:template-count (scripts/gen_knowledge_docs.ts; do not edit) -->
+The app ships 94 agent templates: 69 operational and 25 in preview (`draft`).
+<!-- /generated:template-count -->
 §3.2 lists them by use case; §3.3 describes each one.
 
 Some agent template names contain a long dash in the app, for example
@@ -1099,7 +1101,7 @@ dependency is missing is left out of the user's list.
 
 ##### Predict an outcome or value: workflow detail
 
-- **Workflow phases:** (1) precheck and explore (target type, class balance with a warning below 50 examples, feature cardinality, nulls); (2) AutoPrediction with a 0.3 test split; (3) training; (4) global share; (5) scoring writes `predicted(<target>)`; (6) with the switch on, a dashboard by target type: confusion matrix, per-class precision and recall and accuracy for a category; actual versus predicted, residuals, RMSE and MAPE for a number; (7) deliver with calibration (retrain monthly; add features when accuracy is below 75 percent or RMSE doubles).
+- **Workflow phases:** (1) precheck and explore (target type, class balance with a warning below 50 examples, feature cardinality, nulls); (2) AutoPrediction, learning from 4 of every 5 rows while every 5th row is kept back to check it; (3) training; (4) global share; (5) scoring writes `predicted(<target>)`; (6) with the switch on, a dashboard by target type, whose quality figures and diagnostic panels use only the rows the model never saw: accuracy, a confusion matrix, per-class precision and recall and the misclassified rows for a category; MAE, RMSE, a residual chart and a table of the largest errors for a number, beside actual versus predicted over every row; (7) deliver with calibration (retrain monthly; add features when accuracy is below 75 percent or RMSE doubles).
 - **Tools invoked:** `splunk_list_apps`, `splunk_run_search`, `splunk_create_saved_search`, `splunk_run_saved_search_by_name`, `splunk_share_mltk_model_globally`, `splunk_proof_snapshot`, and `splunk_compile_dashboard`.
 - **Output artifacts:** training and scoring saved searches, a global model, and (switch on) a dashboard.
 
@@ -2886,10 +2888,21 @@ The compiler refuses:
 - an impossible number;
 - an empty required section;
 - group sizes that do not add up to the row count of the snapshot the
-  dashboard reads.
+  dashboard reads;
+- a group whose size is not the row count of its own group in the snapshot.
+  Rows the model could not place need a group of their own;
+- a group rate, or the overall rate, that the snapshot's rows do not give,
+  when the outcome is written as a column and a value (`DiskFailure = Yes`);
+- a multiplier or a share in the explanation's text that its own groups
+  contradict, such as "2.5 times the overall rate" beside a table that says
+  1.9×;
+- a count of rows that the dashboard's text calls by a thing's name, such as
+  "1,637 disks" for 1,637 rows that hold 1,611 disks, when the snapshot
+  recorded its id column.
 
 When no snapshot recorded its row count, the result says the sizes were not
-checked. The explanation is not counted as the dashboard's one html panel.
+checked. When a group rate cannot be checked, the result says that too, and
+why. The explanation is not counted as the dashboard's one html panel.
 
 **Why the rest of the dashboard stays as it was.** A structural revision goes
 through the compiler, but only the panels it changes are planned again: every

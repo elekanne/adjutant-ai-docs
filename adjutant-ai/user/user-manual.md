@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
 three, see [the admin manual](../admin/admin-manual.md) instead: you get extra tabs and
@@ -1197,18 +1197,23 @@ when the rest of the app is greyed out for you (no license seat, no Org, or an O
 that could not be read). Without a conversation the package covers your access, the
 license, your browser, and this page's console errors and server calls.
 
-You then choose how to send it:
+You then send it in two steps: download the file, and open the support form.
 
 | Button | What it does |
 |---|---|
-| **⬇ Download (.zip)** | Saves the package locally so you (or your admin) can inspect it before anything leaves. |
-| **📨 Send via support form** | Submits it directly. |
-| **✉ Email instead** | Opens an email to support with the package attached. |
-| **⇪ Upload to support** | Uploads it. |
+| **⬇ Download (.itmipdiag)** | Saves the package as a file, so you (or your admin) can inspect it before anything leaves. |
+| **↗ Open the support form** | Opens the support form in a new tab, with the product, the app and Splunk versions, the deployment type, and your name and email filled in where Splunk knows them. Describe the problem there. |
+| **✉ Email support** | Downloads the file and opens an email to support@thedutchdatadifference.nl. Attach the file. |
+| **⇪ Upload to support** | Uploads it (only when your administrator set up an upload address). |
 | **Close** | Cancels. |
 
+The support form has no file upload. Send the file by email to
+support@thedutchdatadifference.nl when it is under 20 MB; send a larger one through the secure
+upload page linked on the form. Put your company name and "Adjutant AI" in the email subject or
+the file name, so support can match it to your form.
+
 The package is **encrypted** for the support recipient. If you are at all unsure
-what is in it, choose **⬇ Download (.zip)** first — and see
+what is in it, choose **⬇ Download (.itmipdiag)** first — and see
 the support-bundle guide, which lists exactly what is collected and
 what is redacted.
 

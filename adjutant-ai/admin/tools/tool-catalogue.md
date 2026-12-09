@@ -4,8 +4,8 @@ sidebar_position: 8
 
 # Tool catalogue
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 **Audience:** Splunk admins managing which tools the assistant may use, and how
 they are scoped per Org and Business Unit.
 

@@ -4,8 +4,8 @@ sidebar_position: 5
 
 # LLM Models & Cost Catalogue
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 **Status:** definitive. This is the reference for *which LLMs Adjutant AI can use*,
 what they cost, how one gets chosen, and how to add one the app has never heard of.
 

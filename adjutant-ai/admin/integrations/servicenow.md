@@ -4,7 +4,7 @@ sidebar_position: 15
 
 # ServiceNow integration: tools, knowledge, governed agents
 
-**App version:** 2.8.4  ·  **Last updated:** 2026-12-03  ·  **Audience:** Splunk admins,
+**App version:** 2.8.5  ·  **Last updated:** 2026-12-08  ·  **Audience:** Splunk admins,
 SOC/ITOps engineers, integrators, security reviewers.
 
 Adjutant AI (formerly AI Workbench) can **read and write ServiceNow**: incidents, security incidents (SIR), changes,

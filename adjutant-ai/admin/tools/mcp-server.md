@@ -4,7 +4,7 @@ sidebar_position: 13
 
 # Adjutant AI: inbound MCP server (agents over MCP)
 
-**App version:** 2.8.4  ·  **Last updated:** 2026-12-03  ·  **Audience:** Splunk
+**App version:** 2.8.5  ·  **Last updated:** 2026-12-08  ·  **Audience:** Splunk
 admins publishing Adjutant AI's governed agents to other AI agents.
 
 Adjutant AI exposes a small set of tools over the Model Context Protocol so an external AI
@@ -211,6 +211,11 @@ on an estate that could otherwise use option A.
 ## 4. Governance (unchanged by where the tools are surfaced)
 
 Wherever the tools appear, the app enforces, server‑side:
+- **Edition:** inbound MCP needs an Enterprise or MSP license (the `mcp_inbound` capability). Below
+  it, the listing, every tool call and the tool list are refused first, before any other gate, and
+  the next registration pass removes the Adjutant tools from Splunk MCP Server. Nothing is changed or
+  deleted: once the license includes it, the tools come back at the next pass. `initialize` and
+  `ping` still answer, without the agent instructions.
 - **Published-to-MCP allowlist:** only agents with the Published to MCP mode on are listable and
   runnable. The mode is stored as the tag `MCPready`, which is what the list filter checks.
 - **Org/BU safeguard:** admin may target any valid Org/BU; a caller scoped to one Org/BU only its own.

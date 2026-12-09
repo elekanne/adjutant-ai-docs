@@ -7,12 +7,12 @@ sidebar_position: 19
 Every release in full: what is new, what changed and what was fixed, with the reasons. The short
 summary for each release is on the Splunkbase listing.
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 
 > **About version numbers.** Releases once numbered 0.10–0.13 were renumbered to
 > 1.0–1.3 to reflect production maturity — no behaviour changed. The current release is
-> **2.8.4**, a maintenance release on **2.8.3**, **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
+> **2.8.5**, a maintenance release on **2.8.4**, **2.8.3**, **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
 > request and lets you stop it, and **multi-source reconciliation** arrives as a Preview.
 > 2.7.0 sits on top of **2.5.9**'s setup wizard that says which model actually answered and why a
 > gateway lists none, a ninth option for self-hosted and in-house models, and connection checks that
@@ -31,6 +31,71 @@ summary for each release is on the Splunkbase listing.
 > included below.
 
 ---
+
+## 2.8.5
+
+- **Changed:** publishing agents over MCP (other AI agents listing and starting Adjutant agents and flows) now
+  requires an Enterprise or MSP license.
+- **Changed:** the `llm_health_dashboard` licence key is retired. It was listed as Enterprise but never gated
+  anything; the LLM Health dashboard remains available in every edition.
+- **Changed:** Find natural groups tries several field sets at once and aims to finish within five minutes.
+- **Changed:** *Find natural groups* keeps to its time limit in the model search too: close to the limit it starts no
+  new model, finishes the one that is running, and lists the models it did not try as not tried within the time limit.
+  The first two models always run.
+- **Changed:** a backup now includes the Domain Workspace's question history (turns), with each turn's user name and
+  question text; presence markers and report run markers are left out, as they are temporary.
+- **Changed:** the Domain Workspace now deletes old records by age: questions after 90 days, saved sessions 180 days
+  after their last change, closed work items and report runs after 365 days, and occurrences after 90 days (the newest
+  of each work item is kept). Open work items are never deleted. Set the days in `[workspace]` of
+  `itmip_ai_workbench.conf`; 0 keeps a kind forever. Nothing is deleted from a Workspace collection until a backup
+  made by 2.8.5 or later holds it, verified and without errors; the first health sweep after that backup deletes the
+  records already past these limits. From then on a backup leaves expired records out and a restore does not bring
+  them back; an older backup keeps them until it is itself deleted.
+- **Changed:** when a classic dashboard is published, a bar or column chart with more than 30 categories is pointed
+  out in the result, with a suggestion to show the top ones or use a table. Nothing on the dashboard changes.
+- **Changed:** *Report an issue* opens the support form on our website in a new tab, filled in with the product,
+  the app and Splunk versions, the deployment type, and your name and email as Splunk knows them. The form takes no
+  file: email the diagnostics file to support@thedutchdatadifference.nl, or send a file of 20 MB or more through the
+  secure upload page the form links to. Every support address in the app is now support@thedutchdatadifference.nl.
+- **Upgrade note:** on a Personal or Professional license, inbound MCP stops answering after this upgrade: other AI
+  agents can no longer list or start Adjutant agents or flows, and the Adjutant tools leave Splunk MCP Server at the
+  next registration pass. Your settings, published agents and runs are kept; an Enterprise or MSP license brings it
+  back at the next pass.
+- **Upgrade note:** in `[support_bundle]`, `support_form_url` replaces `zapier_form_url`. A local `zapier_form_url`
+  still works unless it is the old default; `zapier_max_file_mb` and `zapier_max_files` are ignored.
+- **Fixed:** on a *Predict an outcome or value* dashboard, the confusion matrix, the precision and recall per class,
+  the misclassified rows and the residual chart now use only the rows the model never saw, like the quality figures.
+  This closes the 2.8.4 known issue. When there are no such rows, the dashboard says so, and it never shows every row
+  in their place.
+- **Fixed:** a forecast's dashboard and reply now always state on how many held-back periods it was checked and its
+  average error, and the reply gives the error in the measure's own units. Natural-group profiles show only the
+  figures the grouping computed: N/A where it has none, where they said "1.0× the average", and no figure on the card
+  of rows in no group; the reply names the fields put on a log scale; and a KMeans grouping dashboard keeps its
+  Unusual members panel.
+- **Fixed:** when Adjutant could not read a lookup file's row count, a size the reply gives that file is marked as a
+  figure Adjutant could not confirm.
+- **Fixed:** a dashboard is refused when its text contradicts its own group sizes, shares, rates or multipliers, or
+  calls rows by a thing's name, such as "1,637 disks" for 1,637 rows that hold 1,611 disks.
+- **Fixed:** when a check sent an answer back and the model replied with a list of corrections, the list replaced the
+  answer. The answer now stays and the correction is shown below it, and the step says a correction was added after a
+  check. A reply that calls a forecast's average error its accuracy is sent back too.
+- **Fixed:** a turn whose answer held a field name the KV Store cannot store (an empty name, a dot, or a leading $)
+  was not saved to History, and nothing said so. Such names are now rewritten and the turn is saved; a turn that still
+  cannot be saved says so under the answer and in its steps.
+- **Fixed:** a forecast dashboard is published only when its text panel carries, word for word, the check sentences
+  the forecast snapshot measured. On a classic dashboard with ForecastViz installed, the forecast is drawn with
+  ForecastViz, not a plain line chart.
+- **Fixed:** a *Predict an outcome or value* dashboard states how many rows the model learned from, on how many rows
+  it never saw it was checked, and how many of those it got right (or its average error, for a number), in a sentence
+  the tool writes from the data. When the rows it learned from cannot be counted, the sentence says why.
+- **Fixed:** when a grouping model could not place some rows, the dashboard's source line said all rows were used
+  while its groups table added up to fewer, and the rows in no group appeared nowhere. The source line now says how
+  many rows have no group, for example "9 of the 8,202 rows have no group: the model could not place them."
+- **Known issue:** a dashboard chart can put a percentage and a count on the same axis. The two are in different
+  units, so read each value on its own, for example by hovering over its bar.
+- **Known issue:** the text of a reply can still misstate a figure, or give a range that leaves out unusual values. In
+  2.8.5 the check of the figures in a reply only logs what it finds; a dashboard's tiles and tables hold the measured
+  figures.
 
 ## 2.8.4
 

@@ -4,8 +4,8 @@ sidebar_position: 2
 
 # Admin manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.4
-**Last updated:** 2026-12-03
+**App version:** 2.8.5
+**Last updated:** 2026-12-08
 **Audience:** Splunk users holding `admin`, `splunk_admin` **or** `sc_admin`
 on the search head where this app is installed. Those three are the whole
 list — `bin/itmip_llm_common.py` `ADMIN_ROLES` is the single source of truth,
@@ -171,6 +171,7 @@ is never reused: the check fails closed to the Personal tier until it can be rea
 | `spl_generation`, `dashboard_generation` (Simple XML + Studio), `alert_generation` | **Personal** | Core authoring — every tier, including the free single-user trial. |
 | `byok`, `multi_llm` | **Personal** | Bring-your-own-key and the multi-provider LLM picker — all tiers. |
 | `knowledge_layer`, `skills_layer`, `template_authoring` | **Personal** | Knowledge, Skills and agent authoring, all tiers. |
+| `llm_health_dashboard` | **Personal** | Retired *(2.8.5)*: it gates nothing and is true in every edition. The LLM Health dashboard is in every edition, as it has been since 1.7.0. |
 | `ml_generation` | **Professional+** | MLTK `fit` workflows + CDTSM training/model promotion. |
 | `history` | **Professional+** | Persisted history of Console runs. |
 | `tokens_costs` | **Professional+** | Tokens & Costs analytics tab. |
@@ -179,13 +180,14 @@ is never reused: the check fails closed to the Personal tier until it can be rea
 | `data_onboarding` | **Professional+** | Data Foundation **authoring**: config-package builder, props/transforms validators, Data Quality Score (**Live — shipped 1.5.0**). *(The ingestion-health **check** tools moved to all tiers in 1.7.1 — see `in_splunk_awareness` above.)* |
 | `platform_ops` | **Professional+** | *Reserved: platform-operations agents and tools.* |
 | `security_workflows` | **Enterprise+** | ES / ITSI / ATT&CK-hunt agents + ES / ITSI / SSE tools. |
-| `mcp_servers` | **Enterprise+** | MCP server registration + tool import + invoke. |
+| `mcp_servers` | **Enterprise+** | Outbound MCP: MCP server registration + tool import + invoke. |
+| `mcp_inbound` | **Enterprise+** | Inbound MCP: agents and flows started by other AI agents over MCP, through the Adjutant MCP server, its plain-REST twin and Splunk MCP Server. Below Enterprise every listing and call is refused first, and the Adjutant tools are removed from Splunk MCP Server. |
 | `custom_http_tools` | **Enterprise+** | Admin-authored custom HTTP tools. |
 | `iam_gateway_hook` | **Enterprise+** | Customer authorisation hook (server-side dynamic headers). |
 | `audit_logging` | **Enterprise+** | Audit tab + per-Org audit index config **(moved from Professional in 1.4.1)**. |
 | `data_integration` | **Enterprise+** | The integration programme *(2.7.0)*: reconciliation, integration flows, Scheduled Integrations, the approval and stage views for blocked integration writes, and writes to a ServiceNow or stage destination. A pending write can still be **cancelled** without it. |
 | `governance_logging` | **Enterprise+** | Governance change log (agent/tool/MCP/LLM-config changes). |
-| `reliability_llm_ops`, `ai_activity_dashboard`, `llm_health_dashboard`, `multi_model_orchestration` | **Enterprise+** | `ai_activity_dashboard` gates the *Adjutant AI Behaviour Analysis* agent. `reliability_llm_ops` decides whether an LLM configuration offers the **Reliability** tab; retry, fallback and the circuit breaker run on every tier (see [the LLM reliability guide](./llms/llm-reliability.md)). `llm_health_dashboard` and `multi_model_orchestration` are reserved and gate nothing. The LLM Health and AI Activity dashboards ship at every tier (admin roles only) and are not gated by these keys. |
+| `reliability_llm_ops`, `ai_activity_dashboard`, `multi_model_orchestration` | **Enterprise+** | `ai_activity_dashboard` gates the *Adjutant AI Behaviour Analysis* agent. `reliability_llm_ops` decides whether an LLM configuration offers the **Reliability** tab; retry, fallback and the circuit breaker run on every tier (see [the LLM reliability guide](./llms/llm-reliability.md)). `multi_model_orchestration` is reserved and gates nothing. The LLM Health and AI Activity dashboards ship at every tier (admin roles only) and are not gated by these keys. |
 | `multi_deployment` | **MSP** | Multiple Orgs across deployments. |
 
 ### Named licensable features — the second gating dimension
@@ -1974,6 +1976,10 @@ in the product is affected.
 - **Per-Organisation data:** memory (including each integration's resume position), mappings,
   the reconciliation stores, the record of verified ServiceNow relationship types, and each
   Organisation's edits to Domain Workspace models.
+- **Domain Workspace, per Organisation:** saved sessions; the question history (each question
+  asked, with the user name, the question text and what the answer claimed); the Interactive
+  Report work (work items, their occurrences and the report runs); and the records of evidence
+  snapshots.
 - **Operational state:** integration receipts, the ServiceNow ownership and safeguard ledgers
   (which ServiceNow records an integration owns, and every authority check it ran), the
   network-policy store and its ledger, RCA runs and their state, fraud entities and readiness, and
@@ -1981,7 +1987,48 @@ in the product is affected.
 
 **Not backed up:** destinations you chose for an integration (see below), the queue of runs in
 progress, the per-Organisation run history (only written when that option is turned on), and the
-custom-tool call log (an audit log you can mirror with SPL if you need it kept).
+custom-tool call log (an audit log you can mirror with SPL if you need it kept). From the Domain
+Workspace, temporary records are left out: who has a report open, the markers that stop a
+scheduled report from running twice, and the receipts that link a question to its search. What
+the Workspace derives from your data (the measured data estate and the per-viewer results) is
+not backed up either; one health run rebuilds it.
+
+**Domain Workspace retention by age.** Every 6 hours, Adjutant AI's scheduled health sweep
+deletes the Domain Workspace records that are older than their retention, also when its
+connection checks are switched off:
+
+| Record | Kept for | Setting in `[workspace]` |
+|---|---|---|
+| A question in the question history | 90 days after it was asked | `turn_retention_days` |
+| A saved session | 180 days after it was last changed | `session_retention_days` |
+| A closed work item, with all its occurrences | 365 days after it was closed | `report_closed_retention_days` |
+| A report run | 365 days after it ran | `report_closed_retention_days` |
+| An occurrence | 90 days after the run that found it | `report_occurrence_retention_days` |
+
+An open work item is never deleted, and the newest occurrence of each work item stays as long
+as the work item does. Set the days in `local/itmip_ai_workbench.conf`; 0 keeps that kind of
+record forever. Once a collection's first verified backup has run, a backup leaves expired
+records out, and a restore does not bring them back. A backup taken earlier still holds a record
+until that backup is itself deleted. With the default windows below, the local backup copy keeps a
+first-of-month backup for about two years, so a question can stay in a backup for up to 90 days
+plus about two years. In the snapshot index, it stays for as long as that index keeps its events.
+Each sweep that deletes records writes one audit event per collection (`workspace_retention_prune`),
+with the record kinds and counts only; the default Organisation has no audit index (see below).
+
+**Backed up first.** The sweep deletes nothing from a Workspace collection until a backup made
+by version 2.8.5 or later holds that collection, verified and without errors. Until then, each
+sweep logs what it would delete, with the record kinds and counts, and leaves every record in
+place. Search `index=_internal sourcetype=itmip:llm:health_sweep outcome=workspace_prune_held`.
+Until then, a backup also keeps the expired records, so the first verified backup holds
+everything the first deletion removes. While no such backup runs, nothing in the Workspace is
+deleted by age. That is the case when scheduled backups are switched off, or in an edition
+without automated backups. To delete expired records without a backup, set
+`prune_without_backup = true` in `[workspace]` of `local/itmip_ai_workbench.conf`. It is off
+by default, and records deleted that way are not in any backup.
+
+**The default Organisation has no audit index**, so its deletions write no audit event. The
+health sweep's log line is the record: search `index=_internal sourcetype=itmip:llm:health_sweep
+outcome=workspace_prune`, which gives the collection, the record kinds and the counts.
 
 ### What is NOT covered by the KVStore backup
 
@@ -2031,7 +2078,7 @@ replication handles distribution. Key knobs:
 | `retention_critical_days` | `30` | Daily-snapshot window. |
 | `retention_critical_weekly_weeks` | `26` | Sunday backups kept ~6mo. |
 | `retention_critical_monthly_months` | `24` | 1st-of-month backups kept ~2yr. |
-| `retention_history_days` | `14` | `itmip_user_history` retention. |
+| `retention_history_days` | `14` | Days before the health sweep removes the step payloads from a user history row. Not a backup setting. |
 | `secrets_backup.mode` | `inventory_only` | Option A. Option B (`cleartext_restricted`) reserved. |
 
 See `README/itmip_ai_workbench.conf.spec` for the full schema.
