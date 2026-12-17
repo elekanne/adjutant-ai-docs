@@ -4,8 +4,8 @@ sidebar_position: 3
 
 # Troubleshooting — Adjutant AI
 
-**App version:** 2.8.5
-**Last updated:** 2026-12-08
+**App version:** 2.8.6
+**Last updated:** 2026-12-17
 **Audience:** Splunk administrators when something doesn't behave the
 way [USER_MANUAL.md](../user/user-manual.md) /
 [ADMIN_MANUAL.md](./admin-manual.md) /

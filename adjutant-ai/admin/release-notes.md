@@ -7,12 +7,12 @@ sidebar_position: 19
 Every release in full: what is new, what changed and what was fixed, with the reasons. The short
 summary for each release is on the Splunkbase listing.
 
-**App version:** 2.8.5
-**Last updated:** 2026-12-08
+**App version:** 2.8.6
+**Last updated:** 2026-12-17
 
 > **About version numbers.** Releases once numbered 0.10–0.13 were renumbered to
 > 1.0–1.3 to reflect production maturity — no behaviour changed. The current release is
-> **2.8.5**, a maintenance release on **2.8.4**, **2.8.3**, **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
+> **2.8.6**, a maintenance release on **2.8.5**, **2.8.4**, **2.8.3**, **2.8.1** and **2.8.0**, after **2.7.6**, a maintenance release on **2.7.0** after **2.7.1**, **2.7.2**, **2.7.3** and **2.7.5**: Adjutant AI runs **governed agents**, a **Tool calls** panel shows each step of a
 > request and lets you stop it, and **multi-source reconciliation** arrives as a Preview.
 > 2.7.0 sits on top of **2.5.9**'s setup wizard that says which model actually answered and why a
 > gateway lists none, a ninth option for self-hosted and in-house models, and connection checks that
@@ -31,6 +31,76 @@ summary for each release is on the Splunkbase listing.
 > included below.
 
 ---
+
+## 2.8.6
+
+- **New:** when an Organisation leaves, an administrator can remove its Domain Workspace data: its saved sessions,
+  question history, Interactive Report work and the records the workspace derives from its data. Only what a
+  verified backup holds is removed, and nothing at all while any part differs from its backup. The action first
+  answers what it would remove, and removes it only when asked again to do so.
+- **New:** an administrator can erase one person's Domain Workspace data in an Organisation. Their question
+  history, saved sessions, question receipts and snapshots are deleted. Where shared work names them, the name is
+  replaced by a code that cannot be turned back into it, so the work stays and who did it does not. The audit log
+  is not changed.
+- **New:** a Domain Workspace snapshot can be put on legal hold under a matter id, by people whose role has the
+  new `adjutant_evidence_hold` capability. A hold first checks the snapshot's rows against what was frozen, then
+  copies them to a hold index you choose. A held snapshot cannot be deleted, does not expire, and stops a removal or
+  an erasure that would touch it until the hold is released.
+- **New:** the person who took a snapshot, or an administrator, can delete it, unless it is held. The workspace no
+  longer reads it; a record of what was frozen and when is kept for a year, without the owner's name. The snapshot's
+  events age out of the evidence index as usual.
+- **New:** a Console turn that did not finish (stopped, failed or refused) now appears in Agent History with what it
+  did before it ended: its steps, the objects it created and the tokens and cost so far. A filter, **Outcome: Not
+  finished**, lists the conversations with such a turn. A turn refused because the audit could not be written is not
+  listed. Turns from before 2.8.6 show as finished.
+- **Changed:** snapshot records are kept for at least 365 days. A shorter setting is read as 365, and the health
+  sweep logs a warning. Evidence written since 2.8.6 names its Organisation, and a snapshot reads only its own
+  Organisation's events.
+- **Changed:** when a dashboard Adjutant creates has an empty panel, Adjutant tells you why, in its reply and in the
+  dashboard's own check line, from counts it measured: for example, its base search returned 1,200 events in the last 7 days and none
+  matched the panel's filter, or the data it searches held no events in its time range. When the reason cannot
+  be measured, it says so, and why.
+- **Changed:** the Domain Workspace's own records, such as its data estate, data-quality findings and runs, no
+  longer store the name of who ran them. They record the kind of user and the run, and the run's audit event names
+  the person. Older records change the next time they are written.
+- **Changed:** each Domain Workspace question records what its search cost Splunk: its run time and the events it
+  scanned.
+- **Changed:** each Domain Workspace data-quality finding records which extraction limits it was measured against.
+  No finding changes.
+- **Upgrade note:** deleting an Organisation is refused while its Domain Workspace still holds data, and the answer
+  gives the row counts. Before 2.8.6 the Organisation was deleted and its workspace data stayed behind. Remove the
+  data first, after a verified backup.
+- **Upgrade note:** after upgrading, run a backup on the Backups tab before you remove an Organisation's workspace
+  data. A backup made before 2.8.6 cannot show what it holds, so the removal is refused until a 2.8.6 backup has
+  verified.
+- **Upgrade note:** after the upgrade no role can place a legal hold, administrators included. Grant
+  `adjutant_evidence_hold` to the role of the people who place legal holds, and set `evidence_hold_index` in
+  `[workspace]` of `itmip_ai_workbench.conf` to an index you create. Until then a hold is refused and says why.
+- **Fixed:** three of the app's scheduled inputs (model discovery, the MCP daily refresh and the credential expiry
+  check) write several lines per run, which Splunk could merge into one event. Each line is now its own event.
+- **Fixed:** after a Splunk restart, the History clean-up could find the KV Store not yet answering and skip its run
+  for six hours. It now tries three times, ten seconds apart. A read that fails is logged as a skipped run, no longer
+  as a run with nothing to clean.
+- **Fixed:** a matter id, field name, index name or ITSI service id that ended in a line break was accepted when it
+  reached the server directly, and could be stored or put into a search. Such a value is now refused, or left out of
+  the search.
+- **Fixed:** a request for one knowledge entry could be answered through another Organisation's or business unit's
+  knowledge connector, or through a connector whose status was not operational. It now uses the same connectors as a
+  knowledge search: your own Organisation and business unit's and the shared ones, and only those that are
+  operational. Any other connector answers as one that does not exist.
+- **Fixed:** an audit event or OCSF telemetry event that contained a character such as an em dash (—), a euro sign
+  (€) or an emoji was not written, and one with an accented letter such as é was written garbled. Under `enforce`,
+  with a content mode that keeps the question's text, a question containing such a character was refused. Both kinds
+  of event are now written as they were sent.
+- **Fixed:** error texts in audit events and run records are now masked. A key or token in a provider's error for a
+  failed Console turn is no longer stored.
+- **Fixed:** reopening a History conversation whose saved steps had an unexpected shape could stop the whole Console
+  from working; it now opens, and says when part of a turn could not be shown.
+- **Known issue:** a dashboard chart can put a percentage and a count on the same axis. The two are in different
+  units, so read each value on its own, for example by hovering over its bar.
+- **Known issue:** the text of a reply can still misstate a figure, or give a range that leaves out unusual values.
+  The check of the figures in a reply only logs what it finds; a dashboard's tiles and tables hold the measured
+  figures.
 
 ## 2.8.5
 

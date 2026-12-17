@@ -4,8 +4,8 @@ sidebar_position: 1
 
 # User manual — Adjutant AI (formerly AI Workbench)
 
-**App version:** 2.8.5
-**Last updated:** 2026-12-08
+**App version:** 2.8.6
+**Last updated:** 2026-12-17
 **Audience:** end users — anyone who does **not** hold `admin`,
 `splunk_admin` or `sc_admin` on the search head. If you hold any of those
 three, see [the admin manual](../admin/admin-manual.md) instead: you get extra tabs and
@@ -808,9 +808,16 @@ Needs Professional or higher. On the free tier the tab says so. On Professional 
 - Each row shows the agent, the LLM/model, token cost, the
   created/updated knowledge objects as clickable links, and
   **Knowledge sources (N)** chips showing what the assistant consulted.
+- A turn that did not finish (stopped, failed or refused) is listed too, with what it did before it
+  ended: its steps, the objects it created and the tokens it used. Its row says **Stopped**,
+  **Failed** or **Refused**; hover over **Failed** or **Refused** to read why. Reopening it shows its
+  steps under a line saying it has no reply. A turn refused because the audit could not be written is
+  not listed.
 
 **Finding an old answer.** There is a **Search the question…** box, plus
-**Agent: any** and **Model: any** dropdowns and a **Clear filters** button.
+**Agent: any** and **Model: any** dropdowns and a **Clear filters** button. These match single turns.
+**Outcome: any** matches whole conversations: **Not finished** lists every conversation with a turn that
+stopped, failed or was refused, with all its turns, and **Finished** lists the others.
 
 **Deleting.** Each turn has its own **Delete**; **Clear all** removes
 everything of yours. You cannot see or delete anyone else's.

@@ -4,8 +4,8 @@ sidebar_position: 7
 
 # Overview: agents and built-in tools
 
-**App version:** 2.8.5
-**Last updated:** 2026-12-08
+**App version:** 2.8.6
+**Last updated:** 2026-12-17
 **Audience:** Splunk admins, integrators and reviewers who need one flat
 reference of everything that ships in the box: every agent template (a ready
 definition of a governed agent, with every action gated and logged) and every
